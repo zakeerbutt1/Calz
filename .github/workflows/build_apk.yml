@@ -41,6 +41,12 @@ jobs:
             echo "GEMINI_API_KEY=dummy_key_for_ci_builds" > .env
           fi
 
+      - name: Restore Debug Keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+
       - name: Build Debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
