@@ -1,0 +1,407 @@
+package com.example.ui.screens
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Input
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedFilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.db.CalculationEntity
+import com.example.ui.components.HistoryItemActionSheet
+import com.example.ui.viewmodel.CalculatorViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryScreen(
+    viewModel: CalculatorViewModel,
+    historyList: List<CalculationEntity>,
+    selectedCategoryFilter: String,
+    searchQuery: String,
+    onInsertToCalc: (String) -> Unit
+) {
+    var showClearDialog by remember { mutableStateOf(false) }
+    var entryForEditingNote by remember { mutableStateOf<CalculationEntity?>(null) }
+    var selectedItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
+
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Search Bar
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { viewModel.setSearchQuery(it) },
+            placeholder = { Text("Search equation, result, or note...") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("history_search_field"),
+            singleLine = true
+        )
+
+        // Category Filter Chips & Clear Action Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    "ALL" to "All",
+                    "STANDARD" to "Standard",
+                    "MATRIX" to "Matrix",
+                    "UNIT" to "Unit",
+                    "CURRENCY" to "Currency",
+                    "FAVORITES" to "★ Favorites"
+                ).forEach { (key, label) ->
+                    ElevatedFilterChip(
+                        selected = selectedCategoryFilter == key,
+                        onClick = { viewModel.setFilterCategory(key) },
+                        label = { Text(label) },
+                        modifier = Modifier.testTag("filter_chip_$key")
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = { showClearDialog = true },
+                modifier = Modifier.testTag("clear_history_btn")
+            ) {
+                Icon(
+                    Icons.Default.DeleteSweep,
+                    contentDescription = "Clear History",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+
+        // Privacy Card Banner
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Lock, contentDescription = "Privacy", tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Privacy Protected: All calculations & history stored 100% on-device.",
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+
+        // History List
+        if (historyList.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "No calculations found",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(historyList, key = { it.id }) { item ->
+                    HistoryItemCard(
+                        entry = item,
+                        onToggleFavorite = { viewModel.toggleFavorite(item) },
+                        onEditNote = { entryForEditingNote = item },
+                        onDelete = { viewModel.deleteHistoryEntry(item) },
+                        onCopyResult = {
+                            clipboardManager.setText(AnnotatedString(item.result))
+                            Toast.makeText(context, "Copied result to clipboard", Toast.LENGTH_SHORT).show()
+                        },
+                        onInsertToCalc = {
+                            onInsertToCalc(item.result)
+                            Toast.makeText(context, "Inserted result into Calculator", Toast.LENGTH_SHORT).show()
+                        },
+                        onItemClick = {
+                            selectedItemForAction = item
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    // Action Modal Sheet (Apply Result, Apply Equation, Copy Result, Copy)
+    selectedItemForAction?.let { item ->
+        HistoryItemActionSheet(
+            item = item,
+            onDismiss = { selectedItemForAction = null },
+            onApplyResult = { res -> viewModel.applyResult(res) },
+            onApplyEquation = { eq -> viewModel.applyEquation(eq) }
+        )
+    }
+
+    // Clear History Dialog
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text("Clear History") },
+            text = { Text("Are you sure you want to clear history entries for '$selectedCategoryFilter'?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.clearHistory()
+                        showClearDialog = false
+                    }
+                ) {
+                    Text("Clear All", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Edit Note Dialog
+    entryForEditingNote?.let { item ->
+        var noteText by remember { mutableStateOf(item.note ?: "") }
+        AlertDialog(
+            onDismissRequest = { entryForEditingNote = null },
+            title = { Text("Custom Note / Label") },
+            text = {
+                OutlinedTextField(
+                    value = noteText,
+                    onValueChange = { noteText = it },
+                    label = { Text("Note e.g., Monthly Rent or Det Result") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.updateEntryNote(item, noteText)
+                        entryForEditingNote = null
+                    }
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { entryForEditingNote = null }) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryItemCard(
+    entry: CalculationEntity,
+    onToggleFavorite: () -> Unit,
+    onEditNote: () -> Unit,
+    onDelete: () -> Unit,
+    onCopyResult: () -> Unit,
+    onInsertToCalc: () -> Unit,
+    onItemClick: () -> Unit = {}
+) {
+    val df = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val dateStr = remember(entry.timestamp) { df.format(Date(entry.timestamp)) }
+
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { dismissValue ->
+            if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
+                onDelete()
+                true
+            } else false
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            val isSwiping = dismissState.targetValue != SwipeToDismissBoxValue.Settled
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        color = if (isSwiping) MaterialTheme.colorScheme.errorContainer else Color.Transparent,
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                if (isSwiping) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+        },
+        enableDismissFromStartToEnd = true,
+        enableDismissFromEndToStart = true
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onItemClick() },
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            // Header Row (Category, Details, Favorite)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = entry.category,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (!entry.details.isNull_or_blank()) {
+                        Text(" • ${entry.details}", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(" • $dateStr", style = MaterialTheme.typography.labelSmall)
+                }
+
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (entry.isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                        contentDescription = "Favorite",
+                        tint = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+
+            // Custom Note if exists
+            if (!entry.note.isNullOrBlank()) {
+                Text(
+                    text = "📝 ${entry.note}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            // Expression & Result
+            Text(
+                text = entry.expression,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = "= ${entry.result}",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            // Action Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onEditNote) {
+                    Icon(Icons.Default.Edit, contentDescription = "Edit Note")
+                }
+                IconButton(onClick = onCopyResult) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy Result")
+                }
+                if (entry.category == "STANDARD") {
+                    IconButton(onClick = onInsertToCalc) {
+                        Icon(Icons.Default.Input, contentDescription = "Insert into Calculator")
+                    }
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = "Delete Entry", tint = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+}
+}
+
+private fun String?.isNull_or_blank(): Boolean = this.isNullOrBlank()

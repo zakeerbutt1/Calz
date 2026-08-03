@@ -1,0 +1,731 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Functions
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import com.example.data.db.CalculationEntity
+import com.example.ui.components.HistoryItemActionSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ui.components.CalcButton
+import com.example.ui.components.CalcButtonType
+import com.example.ui.components.CalculationGuideSheet
+import com.example.ui.components.DisplayPanel
+import com.example.ui.viewmodel.CalculatorViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StandardCalculatorScreen(
+    viewModel: CalculatorViewModel,
+    expression: String,
+    previewResult: String,
+    isDegreeMode: Boolean,
+    memoryValue: Double,
+    isInvMode: Boolean
+) {
+    var isScientificExpanded by remember { mutableStateOf(false) }
+    var showCustomizeSheet by remember { mutableStateOf(false) }
+    var showGuideSheet by remember { mutableStateOf(false) }
+    var selectedHistoryItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
+
+    val topHistoryBannerVisible by viewModel.topHistoryBannerVisible.collectAsStateWithLifecycle()
+    val historyList by viewModel.historyList.collectAsStateWithLifecycle()
+    val compactView by viewModel.compactView.collectAsStateWithLifecycle()
+    val btnShape by viewModel.btnShape.collectAsStateWithLifecycle()
+    val displayFontSize by viewModel.displayFontSize.collectAsStateWithLifecycle()
+    val displayAlign by viewModel.displayAlign.collectAsStateWithLifecycle()
+    val showLivePreview by viewModel.showLivePreview.collectAsStateWithLifecycle()
+    val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(if (compactView) 4.dp else 8.dp)
+    ) {
+        val isWide = maxWidth >= 600.dp || (maxWidth > maxHeight && maxHeight < 500.dp)
+        val gridSpacing = if (compactView) 4.dp else 6.dp
+
+        if (isWide) {
+            // --- WIDE SCREEN / LANDSCAPE SPLIT LAYOUT ---
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Left Column: History + Display + Scientific controls
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    DisplayPanel(
+                        expression = expression,
+                        previewResult = previewResult,
+                        isDegreeMode = isDegreeMode,
+                        memoryValue = memoryValue,
+                        onToggleDegree = { viewModel.toggleDegreeMode() },
+                        displayFontSize = displayFontSize,
+                        displayAlign = displayAlign,
+                        showLivePreview = showLivePreview
+                    )
+
+                    // Toolbar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { isScientificExpanded = !isScientificExpanded },
+                            modifier = Modifier.testTag("toggle_scientific_btn")
+                        ) {
+                            Icon(Icons.Default.Functions, contentDescription = "Scientific")
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (isScientificExpanded) "Hide Scientific" else "Scientific Keypad")
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { showGuideSheet = true }) {
+                                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Guide", tint = MaterialTheme.colorScheme.primary)
+                            }
+                            IconButton(onClick = { showCustomizeSheet = true }) {
+                                Icon(Icons.Default.Palette, contentDescription = "Customize UI", tint = MaterialTheme.colorScheme.primary)
+                            }
+                            IconButton(onClick = { viewModel.onDeleteChar() }) {
+                                Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+
+                    // Scientific Keys Panel
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(6.dp)
+                                .fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            // Row 1: Memory
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                CalcButton("MC", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memoryClear() }
+                                CalcButton("MR", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memoryRecall() }
+                                CalcButton("M+", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memoryAdd() }
+                                CalcButton("M-", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memorySubtract() }
+                                CalcButton(if (isInvMode) "INV" else "inv", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.toggleInvMode() }
+                            }
+                            // Row 2: Trig
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                val sinLabel = if (isInvMode) "asin" else "sin"
+                                val cosLabel = if (isInvMode) "acos" else "cos"
+                                val tanLabel = if (isInvMode) "atan" else "tan"
+
+                                CalcButton(sinLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("$sinLabel(") }
+                                CalcButton(cosLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("$cosLabel(") }
+                                CalcButton(tanLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("$tanLabel(") }
+                                CalcButton("ln", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("ln(") }
+                                CalcButton("log", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("log(") }
+                            }
+                            // Row 3: Math functions
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                CalcButton("√", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("sqrt(") }
+                                CalcButton("^", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("^") }
+                                CalcButton("!", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("!") }
+                                CalcButton("π", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("π") }
+                                CalcButton("e", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("e") }
+                            }
+                        }
+                    }
+                }
+
+                // Right Column: Standard Keypad Grid filling full height
+                Column(
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .fillMaxHeight()
+                        .padding(gridSpacing),
+                    verticalArrangement = Arrangement.spacedBy(gridSpacing)
+                ) {
+                    // Row 1: AC, (, ), ÷
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("AC", CalcButtonType.ACTION, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onClearAll() }
+                        CalcButton("(", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("(") }
+                        CalcButton(")", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput(")") }
+                        CalcButton("÷", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("÷") }
+                    }
+
+                    // Row 2: 7, 8, 9, ×
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("7", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("7") }
+                        CalcButton("8", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("8") }
+                        CalcButton("9", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("9") }
+                        CalcButton("×", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("×") }
+                    }
+
+                    // Row 3: 4, 5, 6, −
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("4", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("4") }
+                        CalcButton("5", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("5") }
+                        CalcButton("6", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("6") }
+                        CalcButton("−", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("−") }
+                    }
+
+                    // Row 4: 1, 2, 3, +
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("1", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("1") }
+                        CalcButton("2", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("2") }
+                        CalcButton("3", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("3") }
+                        CalcButton("+", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("+") }
+                    }
+
+                    // Row 5: 0, %, ., =
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("0", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("0") }
+                        CalcButton("%", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("%") }
+                        CalcButton(".", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput(".") }
+                        CalcButton("=", CalcButtonType.EQUALS, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onCalculate() }
+                    }
+                }
+            }
+        } else {
+            // --- PORTRAIT / HANDHELD LAYOUT ---
+            Column(
+                modifier = Modifier
+                    .fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Top History Banner
+                if (topHistoryBannerVisible && historyList.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = if (compactView) 80.dp else 110.dp)
+                            .padding(bottom = 2.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    ) {
+                        LazyColumn(
+                            modifier = Modifier.padding(vertical = 2.dp, horizontal = 8.dp),
+                            reverseLayout = true
+                        ) {
+                            items(historyList.take(6)) { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedHistoryItemForAction = item }
+                                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(
+                                        onClick = { viewModel.toggleFavorite(item) },
+                                        modifier = Modifier.testTag("fav_item_${item.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (item.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                            contentDescription = "Favorite",
+                                            tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = item.expression,
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                            textAlign = TextAlign.End
+                                        )
+                                        Text(
+                                            text = item.result,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace,
+                                            textAlign = TextAlign.End,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Display
+                DisplayPanel(
+                    expression = expression,
+                    previewResult = previewResult,
+                    isDegreeMode = isDegreeMode,
+                    memoryValue = memoryValue,
+                    onToggleDegree = { viewModel.toggleDegreeMode() },
+                    displayFontSize = displayFontSize,
+                    displayAlign = displayAlign,
+                    showLivePreview = showLivePreview
+                )
+
+                // Toolbar Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = { isScientificExpanded = !isScientificExpanded },
+                        modifier = Modifier.testTag("toggle_scientific_btn")
+                    ) {
+                        Icon(Icons.Default.Functions, contentDescription = "Scientific")
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(if (isScientificExpanded) "Hide Scientific" else "Scientific Keypad")
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { showGuideSheet = true },
+                            modifier = Modifier.testTag("calc_guide_btn")
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.HelpOutline,
+                                contentDescription = "Calculation Guide",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showCustomizeSheet = true },
+                            modifier = Modifier.testTag("quick_customize_btn")
+                        ) {
+                            Icon(
+                                Icons.Default.Palette,
+                                contentDescription = "Customize UI",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { viewModel.onDeleteChar() },
+                            modifier = Modifier.testTag("backspace_btn")
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Backspace,
+                                contentDescription = "Backspace",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+
+                // Scientific Panel (Expandable)
+                AnimatedVisibility(
+                    visible = isScientificExpanded,
+                    enter = expandVertically(),
+                    exit = shrinkVertically()
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            val sciRowH = if (compactView) 36.dp else 42.dp
+                            // Row 1: Memory & Inv
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(sciRowH),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                CalcButton("MC", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memoryClear() }
+                                CalcButton("MR", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memoryRecall() }
+                                CalcButton("M+", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memoryAdd() }
+                                CalcButton("M-", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memorySubtract() }
+                                CalcButton(if (isInvMode) "INV" else "inv", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.toggleInvMode() }
+                            }
+
+                            // Row 2: Trig Functions
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(sciRowH),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                val sinLabel = if (isInvMode) "asin" else "sin"
+                                val cosLabel = if (isInvMode) "acos" else "cos"
+                                val tanLabel = if (isInvMode) "atan" else "tan"
+
+                                CalcButton(sinLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("$sinLabel(") }
+                                CalcButton(cosLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("$cosLabel(") }
+                                CalcButton(tanLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("$tanLabel(") }
+                                CalcButton("ln", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("ln(") }
+                                CalcButton("log", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("log(") }
+                            }
+
+                            // Row 3: Math functions & Constants
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(sciRowH),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                CalcButton("√", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("sqrt(") }
+                                CalcButton("^", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("^") }
+                                CalcButton("!", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("!") }
+                                CalcButton("π", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("π") }
+                                CalcButton("e", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("e") }
+                            }
+                        }
+                    }
+                }
+
+                // Standard Keypad Column - auto-resizing via weight
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(gridSpacing),
+                    verticalArrangement = Arrangement.spacedBy(gridSpacing)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("AC", CalcButtonType.ACTION, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onClearAll() }
+                        CalcButton("(", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("(") }
+                        CalcButton(")", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput(")") }
+                        CalcButton("÷", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("÷") }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("7", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("7") }
+                        CalcButton("8", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("8") }
+                        CalcButton("9", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("9") }
+                        CalcButton("×", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("×") }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("4", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("4") }
+                        CalcButton("5", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("5") }
+                        CalcButton("6", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("6") }
+                        CalcButton("−", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("−") }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("1", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("1") }
+                        CalcButton("2", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("2") }
+                        CalcButton("3", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("3") }
+                        CalcButton("+", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("+") }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing)
+                    ) {
+                        CalcButton("0", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("0") }
+                        CalcButton("%", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("%") }
+                        CalcButton(".", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput(".") }
+                        CalcButton("=", CalcButtonType.EQUALS, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onCalculate() }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- QUICK CUSTOMIZATION BOTTOM SHEET ---
+    if (showCustomizeSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showCustomizeSheet = false },
+            sheetState = sheetState
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Customize Calculator Layout", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                HorizontalDivider()
+
+                // Button Corners Shape Selection
+                Text("Button Shape", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val shapes = listOf("ROUNDED" to "Standard", "EXTRA_ROUNDED" to "Round", "SQUARE" to "Square", "PILL" to "Pill")
+                    shapes.forEach { (key, label) ->
+                        FilterChip(
+                            selected = btnShape == key,
+                            onClick = { viewModel.setBtnShape(key) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+
+                // Display Font Size Selection
+                Text("Display Size", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val sizes = listOf("NORMAL" to "Normal", "LARGE" to "Large", "XLARGE" to "Extra Large")
+                    sizes.forEach { (key, label) ->
+                        FilterChip(
+                            selected = displayFontSize == key,
+                            onClick = { viewModel.setDisplayFontSize(key) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+
+                // Display Alignment
+                Text("Display Alignment", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    FilterChip(
+                        selected = displayAlign == "RIGHT",
+                        onClick = { viewModel.setDisplayAlign("RIGHT") },
+                        label = { Text("Right Aligned") }
+                    )
+                    FilterChip(
+                        selected = displayAlign == "LEFT",
+                        onClick = { viewModel.setDisplayAlign("LEFT") },
+                        label = { Text("Left Aligned") }
+                    )
+                }
+
+                HorizontalDivider()
+
+                // Toggles
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Compact View Mode", fontWeight = FontWeight.SemiBold)
+                    Switch(
+                        checked = compactView,
+                        onCheckedChange = { viewModel.setCompactView(it) }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Show Live Result Preview", fontWeight = FontWeight.SemiBold)
+                    Switch(
+                        checked = showLivePreview,
+                        onCheckedChange = { viewModel.setShowLivePreview(it) }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Top History Stream Banner", fontWeight = FontWeight.SemiBold)
+                    Switch(
+                        checked = topHistoryBannerVisible,
+                        onCheckedChange = { viewModel.setTopHistoryBannerVisible(it) }
+                    )
+                }
+
+                HorizontalDivider()
+
+                // Color Themes
+                Text("App Theme Presets", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                val themes = listOf(
+                    "MATERIAL_YOU" to "Material You",
+                    "LIQUID_GLASS" to "💧 Liquid Glass",
+                    "OLED_BLACK" to "🌑 Pitch Black OLED",
+                    "NEON_CYBERPUNK" to "⚡ Neon Cyberpunk",
+                    "WARM_SUNSET" to "🌅 Warm Sunset",
+                    "DARK" to "🌙 Dark Mode",
+                    "LIGHT" to "☀️ Light Mode"
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    themes.forEach { (key, label) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.setThemePreset(key) }
+                                .padding(vertical = 4.dp)
+                        ) {
+                            RadioButton(
+                                selected = themePreset == key,
+                                onClick = { viewModel.setThemePreset(key) }
+                            )
+                            Text(label, fontWeight = if (themePreset == key) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+    }
+
+    if (showGuideSheet) {
+        CalculationGuideSheet(
+            onDismiss = { showGuideSheet = false },
+            onTryExample = { expr ->
+                viewModel.onClearAll()
+                viewModel.onAppendInput(expr)
+            }
+        )
+    }
+
+    selectedHistoryItemForAction?.let { item ->
+        HistoryItemActionSheet(
+            item = item,
+            onDismiss = { selectedHistoryItemForAction = null },
+            onApplyResult = { res -> viewModel.applyResult(res) },
+            onApplyEquation = { eq -> viewModel.applyEquation(eq) }
+        )
+    }
+}

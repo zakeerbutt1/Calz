@@ -1,0 +1,496 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ui.screens.CurrencyConverterScreen
+import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.MatrixScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.StandardCalculatorScreen
+import com.example.ui.screens.UnitConverterScreen
+import com.example.ui.theme.AdvancedCalculatorTheme
+import com.example.ui.viewmodel.CalculatorViewModel
+
+import androidx.compose.material.icons.filled.MenuBook
+import com.example.ui.components.CalculationGuideSheet
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val viewModel: CalculatorViewModel = viewModel()
+            val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
+            val useDynamicColor by viewModel.useDynamicColor.collectAsStateWithLifecycle()
+
+            AdvancedCalculatorTheme(
+                themePreset = themePreset,
+                dynamicColor = useDynamicColor
+            ) {
+                MainCalculatorApp(viewModel = viewModel)
+            }
+        }
+    }
+}
+
+sealed class NavItem(val key: String, val title: String, val icon: ImageVector, val tag: String) {
+    object Calculator : NavItem("CALCULATOR", "Calc", Icons.Default.Calculate, "nav_calc")
+    object Currency : NavItem("CURRENCY", "Currency", Icons.Default.CurrencyExchange, "nav_currency")
+    object Unit : NavItem("UNIT", "Unit", Icons.Default.Straighten, "nav_unit")
+    object Matrix : NavItem("MATRIX", "Matrix", Icons.Default.GridOn, "nav_matrix")
+    object History : NavItem("HISTORY", "History", Icons.Default.History, "nav_history")
+    object Settings : NavItem("SETTINGS", "Settings", Icons.Default.Settings, "nav_settings")
+
+    companion object {
+        val allItems = listOf(Calculator, Currency, Unit, Matrix, History, Settings)
+        fun fromKey(key: String): NavItem = allItems.find { it.key == key } ?: Calculator
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var showHelpDialog by remember { mutableStateOf(false) }
+    var showCalcGuideSheet by remember { mutableStateOf(false) }
+
+    // PIN lock input state
+    var pinVerificationInput by remember { mutableStateOf("") }
+    var pinErrorText by remember { mutableStateOf<String?>(null) }
+
+    // Collect States
+    val isAppLocked by viewModel.isAppLocked.collectAsStateWithLifecycle()
+    val tabOrder by viewModel.tabOrder.collectAsStateWithLifecycle()
+    val incognitoMode by viewModel.incognitoMode.collectAsStateWithLifecycle()
+
+    val expression by viewModel.expression.collectAsStateWithLifecycle()
+    val previewResult by viewModel.previewResult.collectAsStateWithLifecycle()
+    val isDegreeMode by viewModel.isDegreeMode.collectAsStateWithLifecycle()
+    val memoryValue by viewModel.memoryValue.collectAsStateWithLifecycle()
+    val isInvMode by viewModel.isInvMode.collectAsStateWithLifecycle()
+
+    val unitCategory by viewModel.unitCategory.collectAsStateWithLifecycle()
+    val unitInputValue by viewModel.unitInputValue.collectAsStateWithLifecycle()
+    val unitFrom by viewModel.unitFrom.collectAsStateWithLifecycle()
+    val unitTo by viewModel.unitTo.collectAsStateWithLifecycle()
+    val unitResultValue by viewModel.unitResultValue.collectAsStateWithLifecycle()
+
+    val currencyAmount by viewModel.currencyAmount.collectAsStateWithLifecycle()
+    val fromCurrency by viewModel.fromCurrency.collectAsStateWithLifecycle()
+    val toCurrency by viewModel.toCurrency.collectAsStateWithLifecycle()
+    val exchangeState by viewModel.exchangeState.collectAsStateWithLifecycle()
+    val convertedCurrency by viewModel.convertedCurrency.collectAsStateWithLifecycle()
+
+    val historyList by viewModel.historyList.collectAsStateWithLifecycle()
+    val filterCategory by viewModel.filterCategory.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+
+    val pillNavStyle by viewModel.pillNavStyle.collectAsStateWithLifecycle()
+    val iconOnlyNav by viewModel.iconOnlyNav.collectAsStateWithLifecycle()
+    val navIndicatorSize by viewModel.navIndicatorSize.collectAsStateWithLifecycle()
+    val navIndicatorScale by viewModel.navIndicatorScale.collectAsStateWithLifecycle()
+    val enabledTabs by viewModel.enabledTabs.collectAsStateWithLifecycle()
+
+    val (baseWidth, baseHeight, baseCorner) = when (navIndicatorSize) {
+        "SMALL" -> Triple(36, 24, 12)
+        "LARGE" -> Triple(60, 32, 16)
+        "CIRCLE" -> Triple(28, 28, 14)
+        else -> Triple(48, 28, 14)
+    }
+
+    val indicatorWidth = (baseWidth * navIndicatorScale).dp
+    val indicatorHeight = (baseHeight * navIndicatorScale).dp
+    val indicatorShape = if (navIndicatorSize == "CIRCLE") CircleShape else RoundedCornerShape((baseCorner * navIndicatorScale).dp)
+
+    // Dynamically ordered nav items based on user preferences in Settings
+    val currentNavItems = remember(tabOrder, enabledTabs) {
+        tabOrder.filter { enabledTabs.contains(it) }.map { NavItem.fromKey(it) }
+    }
+
+    if (selectedTab >= currentNavItems.size) {
+        selectedTab = 0
+    }
+
+    val currentScreen = currentNavItems.getOrNull(selectedTab) ?: NavItem.Calculator
+
+    // App Lock PIN Overlay Screen
+    if (isAppLocked) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(32.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Icon(
+                    Icons.Default.Lock,
+                    contentDescription = "App Locked",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(16.dp)
+                )
+                Text(
+                    text = "Calculator Locked",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "Enter your 4-digit Passcode PIN to continue.",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                )
+                OutlinedTextField(
+                    value = pinVerificationInput,
+                    onValueChange = {
+                        if (it.length <= 4 && it.all { c -> c.isDigit() }) {
+                            pinVerificationInput = it
+                        }
+                    },
+                    label = { Text("Enter PIN") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    isError = pinErrorText != null,
+                    modifier = Modifier.fillMaxWidth(0.8f)
+                )
+                pinErrorText?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                }
+                ElevatedButton(
+                    onClick = {
+                        val success = viewModel.unlockApp(pinVerificationInput)
+                        if (!success) {
+                            pinErrorText = "Incorrect PIN. Try again."
+                        } else {
+                            pinErrorText = null
+                            pinVerificationInput = ""
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(0.8f)
+                ) {
+                    Text("Unlock App", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        return
+    }
+
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            title = { Text("How to Download APK & Install") },
+            text = {
+                Text(
+                    "To install this app directly on your Android phone without ADB or a PC:\n\n" +
+                    "1. Tap the 'Install' or 'Download APK' button at the top right of the AI Studio window.\n" +
+                    "2. Open your Android phone's Downloads folder or browser downloads.\n" +
+                    "3. Tap the downloaded .apk file.\n" +
+                    "4. If prompted, allow 'Install from unknown sources' for your browser or file manager."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showHelpDialog = false }) {
+                    Text("Got it")
+                }
+            }
+        )
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = when (currentScreen) {
+                                NavItem.Calculator -> "Scientific Calculator"
+                                NavItem.Currency -> "Realtime Currency (150+)"
+                                NavItem.Unit -> "Unit Converter"
+                                NavItem.Matrix -> "Matrix Operations"
+                                NavItem.History -> "Calculation History"
+                                NavItem.Settings -> "App Settings & Privacy"
+                            },
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (incognitoMode) {
+                            Text(
+                                "🕵️ Incognito Active",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { showCalcGuideSheet = true },
+                        modifier = Modifier.testTag("top_guide_btn")
+                    ) {
+                        Icon(
+                            Icons.Default.MenuBook,
+                            contentDescription = "Calculation Guide",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            val settingsIdx = currentNavItems.indexOf(NavItem.Settings)
+                            if (settingsIdx >= 0) selectedTab = settingsIdx
+                        },
+                        modifier = Modifier.testTag("top_settings_btn")
+                    ) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = { showHelpDialog = true },
+                        modifier = Modifier.testTag("help_dialog_btn")
+                    ) {
+                        Icon(
+                            Icons.Default.HelpOutline,
+                            contentDescription = "Install Help",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                )
+            )
+        },
+        bottomBar = {
+            if (pillNavStyle) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .shadow(8.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp)),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                ) {
+                    NavigationBar(
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp,
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (iconOnlyNav) 56.dp else 68.dp)
+                            .padding(horizontal = 2.dp)
+                    ) {
+                        currentNavItems.forEachIndexed { index, item ->
+                            val isSelected = selectedTab == index
+                            NavigationBarItem(
+                                selected = isSelected,
+                                onClick = { selectedTab = index },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = Color.Transparent
+                                ),
+                                icon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(indicatorWidth)
+                                            .height(indicatorHeight)
+                                            .background(
+                                                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                                shape = indicatorShape
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = item.icon,
+                                            contentDescription = item.title,
+                                            tint = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                label = if (!iconOnlyNav) {
+                                    {
+                                        Text(
+                                            text = item.title,
+                                            fontSize = 9.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                } else null,
+                                alwaysShowLabel = !iconOnlyNav,
+                                modifier = Modifier.testTag(item.tag)
+                            )
+                        }
+                    }
+                }
+            } else {
+                NavigationBar {
+                    currentNavItems.forEachIndexed { index, item ->
+                        val isSelected = selectedTab == index
+                        NavigationBarItem(
+                            selected = isSelected,
+                            onClick = { selectedTab = index },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color.Transparent
+                            ),
+                            icon = {
+                                Box(
+                                    modifier = Modifier
+                                        .width(indicatorWidth)
+                                        .height(indicatorHeight)
+                                        .background(
+                                            color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                                            shape = indicatorShape
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = item.title,
+                                        tint = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            label = if (!iconOnlyNav) {
+                                {
+                                    Text(
+                                        text = item.title,
+                                        fontSize = 9.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            } else null,
+                            alwaysShowLabel = !iconOnlyNav,
+                            modifier = Modifier.testTag(item.tag)
+                        )
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (currentScreen) {
+                NavItem.Calculator -> StandardCalculatorScreen(
+                    viewModel = viewModel,
+                    expression = expression,
+                    previewResult = previewResult,
+                    isDegreeMode = isDegreeMode,
+                    memoryValue = memoryValue,
+                    isInvMode = isInvMode
+                )
+                NavItem.Currency -> CurrencyConverterScreen(
+                    viewModel = viewModel,
+                    amount = currencyAmount,
+                    fromCurrency = fromCurrency,
+                    toCurrency = toCurrency,
+                    exchangeState = exchangeState,
+                    convertedValue = convertedCurrency
+                )
+                NavItem.Unit -> UnitConverterScreen(
+                    viewModel = viewModel,
+                    selectedCategory = unitCategory,
+                    inputValue = unitInputValue,
+                    fromUnit = unitFrom,
+                    toUnit = unitTo,
+                    resultValue = unitResultValue
+                )
+                NavItem.Matrix -> MatrixScreen(viewModel = viewModel)
+                NavItem.History -> HistoryScreen(
+                    viewModel = viewModel,
+                    historyList = historyList,
+                    selectedCategoryFilter = filterCategory,
+                    searchQuery = searchQuery,
+                    onInsertToCalc = { result ->
+                        viewModel.onAppendInput(result)
+                        val calcIdx = currentNavItems.indexOf(NavItem.Calculator)
+                        if (calcIdx >= 0) selectedTab = calcIdx
+                    }
+                )
+                NavItem.Settings -> SettingsScreen(viewModel = viewModel)
+            }
+        }
+    }
+
+    if (showCalcGuideSheet) {
+        CalculationGuideSheet(
+            onDismiss = { showCalcGuideSheet = false },
+            onTryExample = { expr ->
+                viewModel.onClearAll()
+                viewModel.onAppendInput(expr)
+                val calcIdx = currentNavItems.indexOf(NavItem.Calculator)
+                if (calcIdx >= 0) selectedTab = calcIdx
+            }
+        )
+    }
+}

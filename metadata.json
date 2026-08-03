@@ -1,0 +1,8 @@
+{
+  "name": "Remix Advanced Calculator",
+  "description": "Feature-rich Material You calculator with scientific evaluation, matrix operations, unit and real-time currency conversions, and advanced history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

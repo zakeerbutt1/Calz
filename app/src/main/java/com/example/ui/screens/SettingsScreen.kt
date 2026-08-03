@@ -1,0 +1,971 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Functions
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Reorder
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
+import com.example.ui.viewmodel.CalculatorViewModel
+
+import androidx.compose.material.icons.filled.HelpOutline
+import com.example.ui.components.CalculationGuideSheet
+
+enum class SettingsSubPage {
+    INTERFACE,
+    NAVIGATIONS,
+    TAB_SECTIONS,
+    SECURITY
+}
+
+@Composable
+fun SettingsScreen(viewModel: CalculatorViewModel) {
+    var showGuideSheet by remember { mutableStateOf(false) }
+    val incognitoMode by viewModel.incognitoMode.collectAsStateWithLifecycle()
+    val appPin by viewModel.appPin.collectAsStateWithLifecycle()
+    val decimalPrecision by viewModel.decimalPrecision.collectAsStateWithLifecycle()
+    val topHistoryBannerVisible by viewModel.topHistoryBannerVisible.collectAsStateWithLifecycle()
+    val hapticFeedbackEnabled by viewModel.hapticFeedbackEnabled.collectAsStateWithLifecycle()
+    val tabOrder by viewModel.tabOrder.collectAsStateWithLifecycle()
+    val pillNavStyle by viewModel.pillNavStyle.collectAsStateWithLifecycle()
+    val iconOnlyNav by viewModel.iconOnlyNav.collectAsStateWithLifecycle()
+    val navIndicatorSize by viewModel.navIndicatorSize.collectAsStateWithLifecycle()
+    val navIndicatorScale by viewModel.navIndicatorScale.collectAsStateWithLifecycle()
+    val enabledTabs by viewModel.enabledTabs.collectAsStateWithLifecycle()
+    val isDegreeMode by viewModel.isDegreeMode.collectAsStateWithLifecycle()
+    val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
+    val compactView by viewModel.compactView.collectAsStateWithLifecycle()
+    val btnShape by viewModel.btnShape.collectAsStateWithLifecycle()
+    val displayFontSize by viewModel.displayFontSize.collectAsStateWithLifecycle()
+    val displayAlign by viewModel.displayAlign.collectAsStateWithLifecycle()
+    val showLivePreview by viewModel.showLivePreview.collectAsStateWithLifecycle()
+
+    var activeSubPage by remember { mutableStateOf<SettingsSubPage?>(null) }
+    var showPinDialog by remember { mutableStateOf(false) }
+    var pinInput by remember { mutableStateOf("") }
+    var pinError by remember { mutableStateOf<String?>(null) }
+    var showClearConfirm by remember { mutableStateOf(false) }
+
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        when (activeSubPage) {
+            // --- SUB-PAGE: INTERFACE (Themes & Visual Layout) ---
+            SettingsSubPage.INTERFACE -> {
+                SubPageHeader(title = "Appearance", subtitle = "Interface Settings") {
+                    activeSubPage = null
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("App Theme Presets", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        val themes = listOf(
+                            "LIQUID_GLASS" to "💧 Liquid Glass",
+                            "MATERIAL_YOU" to "Material You (Dynamic)",
+                            "OLED_BLACK" to "🌑 Pitch Black OLED",
+                            "NEON_CYBERPUNK" to "⚡ Neon Cyberpunk",
+                            "WARM_SUNSET" to "🌅 Warm Sunset",
+                            "DARK" to "🌙 Dark Mode",
+                            "LIGHT" to "☀️ Light Mode"
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            themes.forEach { (key, label) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { viewModel.setThemePreset(key) }
+                                        .padding(vertical = 6.dp)
+                                ) {
+                                    RadioButton(
+                                        selected = themePreset == key,
+                                        onClick = { viewModel.setThemePreset(key) }
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        label,
+                                        fontWeight = if (themePreset == key) FontWeight.Bold else FontWeight.Normal,
+                                        fontSize = 15.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        Text("Keypad Button Shape", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val shapes = listOf("ROUNDED" to "Standard", "EXTRA_ROUNDED" to "Round", "SQUARE" to "Square", "PILL" to "Pill")
+                            shapes.forEach { (key, label) ->
+                                FilterChip(
+                                    selected = btnShape == key,
+                                    onClick = { viewModel.setBtnShape(key) },
+                                    label = { Text(label) },
+                                    modifier = Modifier.testTag("btn_shape_$key")
+                                )
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        Text("Display Text Size", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val sizes = listOf("NORMAL" to "Normal", "LARGE" to "Large", "XLARGE" to "Extra Large")
+                            sizes.forEach { (key, label) ->
+                                FilterChip(
+                                    selected = displayFontSize == key,
+                                    onClick = { viewModel.setDisplayFontSize(key) },
+                                    label = { Text(label) },
+                                    modifier = Modifier.testTag("display_size_$key")
+                                )
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        Text("Display Text Alignment", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FilterChip(
+                                selected = displayAlign == "RIGHT",
+                                onClick = { viewModel.setDisplayAlign("RIGHT") },
+                                label = { Text("Right Aligned") },
+                                modifier = Modifier.testTag("display_align_right")
+                            )
+                            FilterChip(
+                                selected = displayAlign == "LEFT",
+                                onClick = { viewModel.setDisplayAlign("LEFT") },
+                                label = { Text("Left Aligned") },
+                                modifier = Modifier.testTag("display_align_left")
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Real-time Live Calculation Preview", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Evaluates expression as you type.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = showLivePreview,
+                                onCheckedChange = { viewModel.setShowLivePreview(it) },
+                                modifier = Modifier.testTag("live_preview_switch")
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Compact View Mode", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Smaller keypad buttons & reduced padding.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = compactView,
+                                onCheckedChange = { viewModel.setCompactView(it) },
+                                modifier = Modifier.testTag("compact_view_switch")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // --- SUB-PAGE: NAVIGATIONS (Tab Visibility & Nav Options) ---
+            SettingsSubPage.NAVIGATIONS -> {
+                SubPageHeader(title = "Appearance", subtitle = "Navigations Settings") {
+                    activeSubPage = null
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+
+                        // Tab Sections option item
+                        SettingsItemRow(
+                            icon = Icons.Default.Reorder,
+                            title = "Tab Sections",
+                            subtitle = "Choose which tabs are visible, and drag to reorder them in the navigation bar",
+                            showChevron = true
+                        ) {
+                            activeSubPage = SettingsSubPage.TAB_SECTIONS
+                        }
+
+                        HorizontalDivider()
+
+                        // Navigation Style Options Header
+                        Text("Navigation Style", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+
+                        // Pill Style Navigation Switch
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Pill Style Navigation", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Show a floating liquid glass-style navigation bar instead of standard bottom bar",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = pillNavStyle,
+                                onCheckedChange = { viewModel.setPillNavStyle(it) },
+                                modifier = Modifier.testTag("pill_nav_switch")
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        // Icon-Only Bottom Bar Switch
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Icon-Only Bottom Bar", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Removes text labels from navigation bar items",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = iconOnlyNav,
+                                onCheckedChange = { viewModel.setIconOnlyNav(it) },
+                                modifier = Modifier.testTag("icon_only_nav_switch")
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        // Selection Indicator Size
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Selection Indicator Size", fontWeight = FontWeight.Bold)
+                            Text(
+                                "Customize active tab highlight size and shape",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                listOf(
+                                    "SMALL" to "Compact",
+                                    "STANDARD" to "Standard",
+                                    "LARGE" to "Wide",
+                                    "CIRCLE" to "Circle"
+                                ).forEach { (sizeKey, label) ->
+                                    FilterChip(
+                                        selected = navIndicatorSize == sizeKey,
+                                        onClick = { viewModel.setNavIndicatorSize(sizeKey) },
+                                        label = { Text(label, fontSize = 11.sp) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("indicator_size_$sizeKey")
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            // Manual Scale Slider with percentage label matching design
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Fine-tune Scale / Size",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "${(navIndicatorScale * 100).roundToInt()}%",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+
+                            Slider(
+                                value = navIndicatorScale,
+                                onValueChange = { viewModel.setNavIndicatorScale(it) },
+                                valueRange = 0.4f..1.6f,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("indicator_scale_slider")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // --- SUB-PAGE: TAB SECTIONS (Reorder & Visibility Checkboxes) ---
+            SettingsSubPage.TAB_SECTIONS -> {
+                SubPageHeader(title = "Navigations", subtitle = "Tab Sections") {
+                    activeSubPage = SettingsSubPage.NAVIGATIONS
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Tab Visibility & Order", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = { viewModel.resetTabOrder() }) {
+                                Text("Reset Default", fontSize = 12.sp)
+                            }
+                        }
+
+                        Text(
+                            "Choose which tabs are visible, and drag/use the handle buttons to reorder them in the navigation bar.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        HorizontalDivider()
+
+                        tabOrder.forEachIndexed { index, tabKey ->
+                            val isEnabled = enabledTabs.contains(tabKey)
+                            val tabName = tabKey.lowercase().replaceFirstChar { it.uppercase() }
+                            val icon = when (tabKey) {
+                                "CALCULATOR" -> Icons.Default.Calculate
+                                "CURRENCY" -> Icons.Default.CurrencyExchange
+                                "UNIT" -> Icons.Default.Straighten
+                                "MATRIX" -> Icons.Default.GridOn
+                                "HISTORY" -> Icons.Default.History
+                                else -> Icons.Default.Settings
+                            }
+
+                            OutlinedCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(
+                                            checked = isEnabled,
+                                            onCheckedChange = { viewModel.toggleTabEnabled(tabKey) }
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(tabName, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                    }
+
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = { viewModel.moveTabUp(index) },
+                                            enabled = index > 0
+                                        ) {
+                                            Icon(Icons.Default.ArrowUpward, contentDescription = "Move Up")
+                                        }
+                                        IconButton(
+                                            onClick = { viewModel.moveTabDown(index) },
+                                            enabled = index < tabOrder.size - 1
+                                        ) {
+                                            Icon(Icons.Default.ArrowDownward, contentDescription = "Move Down")
+                                        }
+                                        Icon(
+                                            Icons.Default.DragHandle,
+                                            contentDescription = "Reorder",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        ElevatedButton(
+                            onClick = { activeSubPage = SettingsSubPage.NAVIGATIONS },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Done")
+                        }
+                    }
+                }
+            }
+
+            // --- SUB-PAGE: SECURITY & PRIVACY ---
+            SettingsSubPage.SECURITY -> {
+                SubPageHeader(title = "Security", subtitle = "Authentication & Passcode PIN") {
+                    activeSubPage = null
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Incognito Mode", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Do not record calculations into history database while active.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = incognitoMode,
+                                onCheckedChange = { viewModel.toggleIncognitoMode(it) },
+                                modifier = Modifier.testTag("incognito_switch")
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Passcode PIN Lock", fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (appPin.isEmpty()) "Disabled. Protect your app with a 4-digit PIN." else "Enabled (PIN set)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (appPin.isEmpty()) {
+                                OutlinedButton(
+                                    onClick = {
+                                        pinInput = ""
+                                        pinError = null
+                                        showPinDialog = true
+                                    },
+                                    modifier = Modifier.testTag("set_pin_btn")
+                                ) {
+                                    Icon(Icons.Default.Lock, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Set PIN")
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { viewModel.removeAppPin() },
+                                    modifier = Modifier.testTag("remove_pin_btn")
+                                ) {
+                                    Icon(Icons.Default.LockOpen, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Remove PIN")
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Clear All Data", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Permanently delete all calculation history and saved favorites.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(
+                                onClick = { showClearConfirm = true },
+                                modifier = Modifier.testTag("clear_all_data_btn")
+                            ) {
+                                Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Clear", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- MAIN CATEGORIZED SETTINGS SCREEN (Default) ---
+            null -> {
+                // Section 1: Appearance
+                Text(
+                    text = "Appearance",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        SettingsItemRow(
+                            icon = Icons.Default.Palette,
+                            title = "Interface",
+                            subtitle = "Themes, colors, and layout",
+                            showChevron = true
+                        ) {
+                            activeSubPage = SettingsSubPage.INTERFACE
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                        SettingsItemRow(
+                            icon = Icons.Default.Tune,
+                            title = "Navigations",
+                            subtitle = "Tab visibility and tab style",
+                            showChevron = true
+                        ) {
+                            activeSubPage = SettingsSubPage.NAVIGATIONS
+                        }
+                    }
+                }
+
+                // Section 2: Calls & System / Calculator Preferences
+                Text(
+                    text = "Calculator & System",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        // Top History Stream Banner Switch
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                CircularIconBadge(icon = Icons.Default.History)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text("Top History Banner", fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Recent history stream on keypad",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = topHistoryBannerVisible,
+                                onCheckedChange = { viewModel.setTopHistoryBannerVisible(it) }
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        // Decimal Precision Selection
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularIconBadge(icon = Icons.Default.Functions)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text("Decimal Precision", fontWeight = FontWeight.Bold)
+                                    Text("Floating point rounding output", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                listOf(-1 to "Auto", 2 to "2 Dec", 4 to "4 Dec", 6 to "6 Dec").forEach { (precision, label) ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.clickable { viewModel.setDecimalPrecision(precision) }
+                                    ) {
+                                        RadioButton(
+                                            selected = decimalPrecision == precision,
+                                            onClick = { viewModel.setDecimalPrecision(precision) }
+                                        )
+                                        Text(label, fontSize = 13.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        // Haptic Touch Feedback Switch
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                CircularIconBadge(icon = Icons.Default.Vibration)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text("Sound & Vibration", fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Ringtones, dialpad tones, and haptics",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = hapticFeedbackEnabled,
+                                onCheckedChange = { viewModel.setHapticFeedbackEnabled(it) }
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        // Calculation & Features Guide Item
+                        SettingsItemRow(
+                            icon = Icons.Default.HelpOutline,
+                            title = "Calculation & Features Guide",
+                            subtitle = "Learn percentage syntax, scientific functions & modes",
+                            showChevron = true
+                        ) {
+                            showGuideSheet = true
+                        }
+                    }
+                }
+
+                // Section 3: Security & Privacy
+                Text(
+                    text = "Security & Privacy",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        SettingsItemRow(
+                            icon = Icons.Default.Shield,
+                            title = "Authentication & Passcode",
+                            subtitle = if (appPin.isEmpty()) "Not configured" else "Passcode PIN Active",
+                            showChevron = true
+                        ) {
+                            activeSubPage = SettingsSubPage.SECURITY
+                        }
+                    }
+                }
+
+                // App Info Box
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("Advanced Liquid Glass Calculator v2.5", fontWeight = FontWeight.Bold)
+                            Text("Pill Navigation | 100% Offline Database | Material 3 UI", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // PIN Setup Modal Dialog
+    if (showPinDialog) {
+        AlertDialog(
+            onDismissRequest = { showPinDialog = false },
+            title = { Text("Set 4-Digit Passcode PIN") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter a secret 4-digit PIN to lock your calculator app and history.")
+                    OutlinedTextField(
+                        value = pinInput,
+                        onValueChange = {
+                            if (it.length <= 4 && it.all { c -> c.isDigit() }) {
+                                pinInput = it
+                            }
+                        },
+                        label = { Text("4-Digit PIN") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = pinError != null
+                    )
+                    pinError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                ElevatedButton(
+                    onClick = {
+                        if (pinInput.length == 4) {
+                            viewModel.setAppPin(pinInput)
+                            showPinDialog = false
+                        } else {
+                            pinError = "PIN must be exactly 4 digits."
+                        }
+                    }
+                ) {
+                    Text("Save PIN")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPinDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Confirmation Dialog for Clear All Data
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text("Clear All Data?") },
+            text = { Text("Are you sure you want to delete all calculation history and saved favorites? This action cannot be undone.") },
+            confirmButton = {
+                ElevatedButton(
+                    onClick = {
+                        viewModel.clearHistory()
+                        showClearConfirm = false
+                    }
+                ) {
+                    Text("Delete Everything", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showGuideSheet) {
+        CalculationGuideSheet(
+            onDismiss = { showGuideSheet = false }
+        )
+    }
+}
+
+@Composable
+fun SubPageHeader(title: String, subtitle: String, onBack: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(subtitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun CircularIconBadge(icon: ImageVector) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+fun SettingsItemRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    showChevron: Boolean = false,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            CircularIconBadge(icon = icon)
+            Spacer(modifier = Modifier.width(14.dp))
+            Column {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (showChevron) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

@@ -1,0 +1,683 @@
+package com.example.ui.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import android.content.Context
+import android.content.SharedPreferences
+import com.example.data.currency.CurrencyInfo
+import com.example.data.currency.CurrencyRepository
+import com.example.data.currency.ExchangeRatesState
+import com.example.data.currency.defaultCurrencies
+import com.example.data.db.AppDatabase
+import com.example.data.db.CalculationEntity
+import com.example.util.EvaluationResult
+import com.example.util.MathEvaluator
+import com.example.util.MatrixData
+import com.example.util.MatrixResult
+import com.example.util.MatrixUtils
+import com.example.util.UnitCategory
+import com.example.util.UnitConverter
+import com.example.util.UnitItem
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CalculatorViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val prefs: SharedPreferences = application.getSharedPreferences("calc_settings", Context.MODE_PRIVATE)
+    private val dao = AppDatabase.getDatabase(application).calculationDao()
+
+    // --- SECURITY & PRIVACY SETTINGS ---
+    private val _incognitoMode = MutableStateFlow(prefs.getBoolean("incognito_mode", false))
+    val incognitoMode: StateFlow<Boolean> = _incognitoMode.asStateFlow()
+
+    private val _appPin = MutableStateFlow(prefs.getString("app_pin", "") ?: "")
+    val appPin: StateFlow<String> = _appPin.asStateFlow()
+
+    private val _isAppLocked = MutableStateFlow(_appPin.value.isNotEmpty())
+    val isAppLocked: StateFlow<Boolean> = _isAppLocked.asStateFlow()
+
+    // --- DISPLAY & PREFERENCES SETTINGS ---
+    private val _decimalPrecision = MutableStateFlow(prefs.getInt("decimal_precision", -1))
+    val decimalPrecision: StateFlow<Int> = _decimalPrecision.asStateFlow()
+
+    private val _themePreset = MutableStateFlow(prefs.getString("theme_preset", "MATERIAL_YOU") ?: "MATERIAL_YOU")
+    val themePreset: StateFlow<String> = _themePreset.asStateFlow()
+
+    private val _compactView = MutableStateFlow(prefs.getBoolean("compact_view", false))
+    val compactView: StateFlow<Boolean> = _compactView.asStateFlow()
+
+    private val _useDynamicColor = MutableStateFlow(prefs.getBoolean("dynamic_color", true))
+    val useDynamicColor: StateFlow<Boolean> = _useDynamicColor.asStateFlow()
+
+    private val _btnShape = MutableStateFlow(prefs.getString("btn_shape", "ROUNDED") ?: "ROUNDED")
+    val btnShape: StateFlow<String> = _btnShape.asStateFlow()
+
+    private val _displayFontSize = MutableStateFlow(prefs.getString("display_font_size", "NORMAL") ?: "NORMAL")
+    val displayFontSize: StateFlow<String> = _displayFontSize.asStateFlow()
+
+    private val _displayAlign = MutableStateFlow(prefs.getString("display_align", "RIGHT") ?: "RIGHT")
+    val displayAlign: StateFlow<String> = _displayAlign.asStateFlow()
+
+    private val _showLivePreview = MutableStateFlow(prefs.getBoolean("show_live_preview", true))
+    val showLivePreview: StateFlow<Boolean> = _showLivePreview.asStateFlow()
+
+    private val _topHistoryBannerVisible = MutableStateFlow(prefs.getBoolean("top_history_banner", true))
+    val topHistoryBannerVisible: StateFlow<Boolean> = _topHistoryBannerVisible.asStateFlow()
+
+    private val _hapticFeedbackEnabled = MutableStateFlow(prefs.getBoolean("haptic_feedback", true))
+    val hapticFeedbackEnabled: StateFlow<Boolean> = _hapticFeedbackEnabled.asStateFlow()
+
+    // --- NAVIGATION CUSTOMIZATION SETTINGS ---
+    private val defaultTabList = listOf("CALCULATOR", "CURRENCY", "UNIT", "MATRIX", "HISTORY", "SETTINGS")
+    private val _tabOrder = MutableStateFlow(getSavedTabOrder())
+    val tabOrder: StateFlow<List<String>> = _tabOrder.asStateFlow()
+
+    private val _pillNavStyle = MutableStateFlow(prefs.getBoolean("pill_nav_style", true))
+    val pillNavStyle: StateFlow<Boolean> = _pillNavStyle.asStateFlow()
+
+    private val _iconOnlyNav = MutableStateFlow(prefs.getBoolean("icon_only_nav", false))
+    val iconOnlyNav: StateFlow<Boolean> = _iconOnlyNav.asStateFlow()
+
+    private val _navIndicatorSize = MutableStateFlow(prefs.getString("nav_indicator_size", "STANDARD") ?: "STANDARD")
+    val navIndicatorSize: StateFlow<String> = _navIndicatorSize.asStateFlow()
+
+    private val _navIndicatorScale = MutableStateFlow(prefs.getFloat("nav_indicator_scale", 1.0f))
+    val navIndicatorScale: StateFlow<Float> = _navIndicatorScale.asStateFlow()
+
+    private val _enabledTabs = MutableStateFlow(getSavedEnabledTabs())
+    val enabledTabs: StateFlow<Set<String>> = _enabledTabs.asStateFlow()
+
+    private fun getSavedTabOrder(): List<String> {
+        val saved = prefs.getString("tab_order", null) ?: return defaultTabList
+        val list = saved.split(",").filter { it.isNotBlank() }
+        return if (list.size == defaultTabList.size) list else defaultTabList
+    }
+
+    private fun getSavedEnabledTabs(): Set<String> {
+        val saved = prefs.getStringSet("enabled_tabs", null)
+        return if (saved.isNullOrEmpty()) defaultTabList.toSet() else saved
+    }
+
+    // --- STANDARD / SCIENTIFIC CALCULATOR STATE ---
+    private val _expression = MutableStateFlow("")
+    val expression: StateFlow<String> = _expression.asStateFlow()
+
+    private val _previewResult = MutableStateFlow("0")
+    val previewResult: StateFlow<String> = _previewResult.asStateFlow()
+
+    private val _isDegreeMode = MutableStateFlow(true)
+    val isDegreeMode: StateFlow<Boolean> = _isDegreeMode.asStateFlow()
+
+    private val _isInvMode = MutableStateFlow(false)
+    val isInvMode: StateFlow<Boolean> = _isInvMode.asStateFlow()
+
+    private val _memoryValue = MutableStateFlow(0.0)
+    val memoryValue: StateFlow<Double> = _memoryValue.asStateFlow()
+
+    // --- MATRIX STATE ---
+    private val _matrixARows = MutableStateFlow(3)
+    val matrixARows = _matrixARows.asStateFlow()
+
+    private val _matrixACols = MutableStateFlow(3)
+    val matrixACols = _matrixACols.asStateFlow()
+
+    private val _matrixA = MutableStateFlow(
+        Array(3) { DoubleArray(3) { 0.0 } }
+    )
+    val matrixA = _matrixA.asStateFlow()
+
+    private val _matrixBRows = MutableStateFlow(3)
+    val matrixBRows = _matrixBRows.asStateFlow()
+
+    private val _matrixBCols = MutableStateFlow(3)
+    val matrixBCols = _matrixBCols.asStateFlow()
+
+    private val _matrixB = MutableStateFlow(
+        Array(3) { DoubleArray(3) { 0.0 } }
+    )
+    val matrixB = _matrixB.asStateFlow()
+
+    private val _scalarK = MutableStateFlow(2.0)
+    val scalarK = _scalarK.asStateFlow()
+
+    private val _matrixResultText = MutableStateFlow("")
+    val matrixResultText = _matrixResultText.asStateFlow()
+
+    // --- UNIT CONVERTER STATE ---
+    private val _unitCategory = MutableStateFlow(UnitCategory.LENGTH)
+    val unitCategory = _unitCategory.asStateFlow()
+
+    private val _unitInputValue = MutableStateFlow("1")
+    val unitInputValue = _unitInputValue.asStateFlow()
+
+    private val _unitFrom = MutableStateFlow(UnitConverter.getUnits(UnitCategory.LENGTH)[0])
+    val unitFrom = _unitFrom.asStateFlow()
+
+    private val _unitTo = MutableStateFlow(UnitConverter.getUnits(UnitCategory.LENGTH)[1])
+    val unitTo = _unitTo.asStateFlow()
+
+    private val _unitResultValue = MutableStateFlow("1000")
+    val unitResultValue = _unitResultValue.asStateFlow()
+
+    // --- CURRENCY CONVERTER STATE ---
+    private val _currencyAmount = MutableStateFlow("100")
+    val currencyAmount = _currencyAmount.asStateFlow()
+
+    private val _fromCurrency = MutableStateFlow(defaultCurrencies[0]) // USD
+    val fromCurrency = _fromCurrency.asStateFlow()
+
+    private val _toCurrency = MutableStateFlow(defaultCurrencies[1]) // EUR
+    val toCurrency = _toCurrency.asStateFlow()
+
+    private val _exchangeState = MutableStateFlow(ExchangeRatesState(isLoading = true))
+    val exchangeState = _exchangeState.asStateFlow()
+
+    private val _convertedCurrency = MutableStateFlow("0.00")
+    val convertedCurrency = _convertedCurrency.asStateFlow()
+
+    // --- HISTORY STATE & ROOM FLOW ---
+    val filterCategory = MutableStateFlow("ALL")
+    val searchQuery = MutableStateFlow("")
+
+    val historyList: StateFlow<List<CalculationEntity>> = searchQuery
+        .flatMapLatest { query ->
+            if (query.isNotBlank()) {
+                dao.searchHistory(query)
+            } else {
+                when (val cat = filterCategory.value) {
+                    "ALL" -> dao.getAllHistory()
+                    "FAVORITES" -> dao.getFavorites()
+                    else -> dao.getByCategory(cat)
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    init {
+        // Set up initial matrix values
+        initSampleMatrix()
+
+        // Fetch currency rates
+        refreshCurrencyRates()
+    }
+
+    private fun initSampleMatrix() {
+        val a = Array(3) { DoubleArray(3) }
+        a[0] = doubleArrayOf(1.0, 2.0, 3.0)
+        a[1] = doubleArrayOf(0.0, 1.0, 4.0)
+        a[2] = doubleArrayOf(5.0, 6.0, 0.0)
+        _matrixA.value = a
+
+        val b = Array(3) { DoubleArray(3) }
+        b[0] = doubleArrayOf(2.0, 0.0, 1.0)
+        b[1] = doubleArrayOf(3.0, 1.0, 0.0)
+        b[2] = doubleArrayOf(5.0, 1.0, 2.0)
+        _matrixB.value = b
+    }
+
+    // --- CALCULATOR ACTIONS ---
+    fun setExpression(expr: String) {
+        _expression.value = expr
+        updatePreview()
+    }
+
+    fun applyResult(result: String) {
+        _expression.value = result
+        updatePreview()
+    }
+
+    fun applyEquation(equation: String) {
+        _expression.value = equation
+        updatePreview()
+    }
+
+    fun onAppendInput(text: String) {
+        val current = _expression.value
+        _expression.value = current + text
+        updatePreview()
+    }
+
+    fun onDeleteChar() {
+        val current = _expression.value
+        if (current.isNotEmpty()) {
+            _expression.value = current.dropLast(1)
+            updatePreview()
+        }
+    }
+
+    fun onClearAll() {
+        _expression.value = ""
+        _previewResult.value = "0"
+    }
+
+    fun toggleDegreeMode() {
+        _isDegreeMode.value = !_isDegreeMode.value
+        updatePreview()
+    }
+
+    fun toggleInvMode() {
+        _isInvMode.value = !_isInvMode.value
+    }
+
+    fun memoryClear() {
+        _memoryValue.value = 0.0
+    }
+
+    fun memoryRecall() {
+        onAppendInput(MathEvaluator.formatNumber(_memoryValue.value))
+    }
+
+    fun memoryAdd() {
+        val eval = MathEvaluator.evaluate(_expression.value, _isDegreeMode.value)
+        if (eval is EvaluationResult.Success) {
+            _memoryValue.value += eval.rawValue
+        }
+    }
+
+    fun memorySubtract() {
+        val eval = MathEvaluator.evaluate(_expression.value, _isDegreeMode.value)
+        if (eval is EvaluationResult.Success) {
+            _memoryValue.value -= eval.rawValue
+        }
+    }
+
+    private fun updatePreview() {
+        val expr = _expression.value
+        if (expr.isBlank()) {
+            _previewResult.value = "0"
+            return
+        }
+        val res = MathEvaluator.evaluate(expr, _isDegreeMode.value, _decimalPrecision.value)
+        _previewResult.value = when (res) {
+            is EvaluationResult.Success -> res.formattedResult
+            is EvaluationResult.Error -> "..."
+        }
+    }
+
+    fun onCalculate() {
+        val expr = _expression.value
+        if (expr.isBlank()) return
+        val res = MathEvaluator.evaluate(expr, _isDegreeMode.value, _decimalPrecision.value)
+        if (res is EvaluationResult.Success) {
+            val resultStr = res.formattedResult
+            _expression.value = resultStr
+            _previewResult.value = resultStr
+
+            // Save to Room DB history
+            saveHistory("STANDARD", expr, resultStr, details = if (_isDegreeMode.value) "DEG" else "RAD")
+        } else if (res is EvaluationResult.Error) {
+            _previewResult.value = res.message
+        }
+    }
+
+    // --- MATRIX ACTIONS ---
+    fun updateMatrixDimensionsA(rows: Int, cols: Int) {
+        _matrixARows.value = rows
+        _matrixACols.value = cols
+        _matrixA.value = Array(rows) { r ->
+            DoubleArray(cols) { c ->
+                _matrixA.value.getOrNull(r)?.getOrNull(c) ?: 0.0
+            }
+        }
+    }
+
+    fun updateMatrixDimensionsB(rows: Int, cols: Int) {
+        _matrixBRows.value = rows
+        _matrixBCols.value = cols
+        _matrixB.value = Array(rows) { r ->
+            DoubleArray(cols) { c ->
+                _matrixB.value.getOrNull(r)?.getOrNull(c) ?: 0.0
+            }
+        }
+    }
+
+    fun updateMatrixACell(r: Int, c: Int, value: Double) {
+        val arr = _matrixA.value.map { it.clone() }.toTypedArray()
+        if (r in arr.indices && c in arr[r].indices) {
+            arr[r][c] = value
+            _matrixA.value = arr
+        }
+    }
+
+    fun updateMatrixBCell(r: Int, c: Int, value: Double) {
+        val arr = _matrixB.value.map { it.clone() }.toTypedArray()
+        if (r in arr.indices && c in arr[r].indices) {
+            arr[r][c] = value
+            _matrixB.value = arr
+        }
+    }
+
+    fun updateScalarK(k: Double) {
+        _scalarK.value = k
+    }
+
+    fun executeMatrixOperation(op: String) {
+        val matA = MatrixData(_matrixARows.value, _matrixACols.value, _matrixA.value)
+        val matB = MatrixData(_matrixBRows.value, _matrixBCols.value, _matrixB.value)
+
+        val result = when (op) {
+            "A + B" -> MatrixUtils.add(matA, matB)
+            "A - B" -> MatrixUtils.subtract(matA, matB)
+            "A × B" -> MatrixUtils.multiply(matA, matB)
+            "k × A" -> MatrixUtils.scalarMultiply(matA, _scalarK.value)
+            "Det(A)" -> MatrixUtils.determinant(matA)
+            "Inv(A)" -> MatrixUtils.inverse(matA)
+            "Transpose(A)" -> MatrixUtils.transpose(matA)
+            "Trace(A)" -> MatrixUtils.trace(matA)
+            "Rank(A)" -> MatrixUtils.rank(matA)
+            else -> MatrixResult.Error("Unknown Matrix Operation")
+        }
+
+        val text = when (result) {
+            is MatrixResult.SuccessMatrix -> result.matrix.formatted()
+            is MatrixResult.SuccessScalar -> MathEvaluator.formatNumber(result.scalar)
+            is MatrixResult.Error -> "Error: ${result.message}"
+        }
+
+        _matrixResultText.value = text
+
+        if (result !is MatrixResult.Error) {
+            val exprDesc = "Matrix Op: $op"
+            saveHistory("MATRIX", exprDesc, text, details = "${matA.rows}x${matA.cols} Matrix")
+        }
+    }
+
+    // --- UNIT CONVERTER ACTIONS ---
+    fun selectUnitCategory(category: UnitCategory) {
+        _unitCategory.value = category
+        val units = UnitConverter.getUnits(category)
+        _unitFrom.value = units[0]
+        _unitTo.value = if (units.size > 1) units[1] else units[0]
+        calculateUnitConversion()
+    }
+
+    fun updateUnitInputValue(value: String) {
+        _unitInputValue.value = value
+        calculateUnitConversion()
+    }
+
+    fun selectFromUnit(unit: UnitItem) {
+        _unitFrom.value = unit
+        calculateUnitConversion()
+    }
+
+    fun selectToUnit(unit: UnitItem) {
+        _unitTo.value = unit
+        calculateUnitConversion()
+    }
+
+    fun swapUnits() {
+        val temp = _unitFrom.value
+        _unitFrom.value = _unitTo.value
+        _unitTo.value = temp
+        calculateUnitConversion()
+    }
+
+    private fun calculateUnitConversion() {
+        val raw = _unitInputValue.value.toDoubleOrNull() ?: 0.0
+        val res = UnitConverter.convert(raw, _unitCategory.value, _unitFrom.value, _unitTo.value)
+        val formatted = MathEvaluator.formatNumber(res)
+        _unitResultValue.value = formatted
+    }
+
+    fun saveUnitConversionHistory() {
+        val valStr = _unitInputValue.value
+        val from = _unitFrom.value
+        val to = _unitTo.value
+        val expr = "$valStr ${from.symbol} → ${to.symbol}"
+        val res = "${_unitResultValue.value} ${to.symbol}"
+        saveHistory("UNIT", expr, res, details = _unitCategory.value.displayName)
+    }
+
+    // --- CURRENCY CONVERTER ACTIONS ---
+    fun updateCurrencyAmount(amount: String) {
+        _currencyAmount.value = amount
+        calculateCurrencyConversion()
+    }
+
+    fun selectFromCurrency(currency: CurrencyInfo) {
+        _fromCurrency.value = currency
+        calculateCurrencyConversion()
+    }
+
+    fun selectToCurrency(currency: CurrencyInfo) {
+        _toCurrency.value = currency
+        calculateCurrencyConversion()
+    }
+
+    fun swapCurrencies() {
+        val temp = _fromCurrency.value
+        _fromCurrency.value = _toCurrency.value
+        _toCurrency.value = temp
+        calculateCurrencyConversion()
+    }
+
+    fun refreshCurrencyRates() {
+        viewModelScope.launch {
+            _exchangeState.value = _exchangeState.value.copy(isLoading = true)
+            val updatedState = CurrencyRepository.fetchRealtimeRates()
+            _exchangeState.value = updatedState
+            calculateCurrencyConversion()
+        }
+    }
+
+    private fun calculateCurrencyConversion() {
+        val amount = _currencyAmount.value.toDoubleOrNull() ?: 0.0
+        val from = _fromCurrency.value.code
+        val to = _toCurrency.value.code
+        val rates = _exchangeState.value.rates
+
+        val res = CurrencyRepository.convertCurrency(amount, from, to, rates)
+        _convertedCurrency.value = MathEvaluator.formatNumber(res)
+    }
+
+    fun saveCurrencyHistory() {
+        val amount = _currencyAmount.value
+        val from = _fromCurrency.value
+        val to = _toCurrency.value
+        val expr = "$amount ${from.code} (${from.flag}) → ${to.code} (${to.flag})"
+        val res = "${_convertedCurrency.value} ${to.code}"
+        saveHistory("CURRENCY", expr, res, details = _exchangeState.value.lastUpdated)
+    }
+
+    // --- HISTORY ACTIONS & ROOM DATABASE ---
+    private fun saveHistory(category: String, expression: String, result: String, details: String? = null) {
+        if (_incognitoMode.value) return // Incognito mode enabled: Do not record history
+        viewModelScope.launch {
+            dao.insert(
+                CalculationEntity(
+                    category = category,
+                    expression = expression,
+                    result = result,
+                    details = details
+                )
+            )
+        }
+    }
+
+    // --- SETTINGS & PREFERENCES MANAGEMENT ---
+    fun toggleIncognitoMode(enabled: Boolean) {
+        _incognitoMode.value = enabled
+        prefs.edit().putBoolean("incognito_mode", enabled).apply()
+    }
+
+    fun setAppPin(pin: String) {
+        _appPin.value = pin
+        prefs.edit().putString("app_pin", pin).apply()
+        _isAppLocked.value = false
+    }
+
+    fun removeAppPin() {
+        _appPin.value = ""
+        prefs.edit().remove("app_pin").apply()
+        _isAppLocked.value = false
+    }
+
+    fun unlockApp(pin: String): Boolean {
+        if (pin == _appPin.value) {
+            _isAppLocked.value = false
+            return true
+        }
+        return false
+    }
+
+    fun lockApp() {
+        if (_appPin.value.isNotEmpty()) {
+            _isAppLocked.value = true
+        }
+    }
+
+    fun setDecimalPrecision(precision: Int) {
+        _decimalPrecision.value = precision
+        prefs.edit().putInt("decimal_precision", precision).apply()
+        updatePreview()
+    }
+
+    fun setThemePreset(preset: String) {
+        _themePreset.value = preset
+        prefs.edit().putString("theme_preset", preset).apply()
+    }
+
+    fun setCompactView(compact: Boolean) {
+        _compactView.value = compact
+        prefs.edit().putBoolean("compact_view", compact).apply()
+    }
+
+    fun setUseDynamicColor(useDynamic: Boolean) {
+        _useDynamicColor.value = useDynamic
+        prefs.edit().putBoolean("dynamic_color", useDynamic).apply()
+    }
+
+    fun setBtnShape(shape: String) {
+        _btnShape.value = shape
+        prefs.edit().putString("btn_shape", shape).apply()
+    }
+
+    fun setDisplayFontSize(size: String) {
+        _displayFontSize.value = size
+        prefs.edit().putString("display_font_size", size).apply()
+    }
+
+    fun setDisplayAlign(align: String) {
+        _displayAlign.value = align
+        prefs.edit().putString("display_align", align).apply()
+    }
+
+    fun setShowLivePreview(show: Boolean) {
+        _showLivePreview.value = show
+        prefs.edit().putBoolean("show_live_preview", show).apply()
+    }
+
+    fun setTopHistoryBannerVisible(visible: Boolean) {
+        _topHistoryBannerVisible.value = visible
+        prefs.edit().putBoolean("top_history_banner", visible).apply()
+    }
+
+    fun setHapticFeedbackEnabled(enabled: Boolean) {
+        _hapticFeedbackEnabled.value = enabled
+        prefs.edit().putBoolean("haptic_feedback", enabled).apply()
+    }
+
+    fun setPillNavStyle(enabled: Boolean) {
+        _pillNavStyle.value = enabled
+        prefs.edit().putBoolean("pill_nav_style", enabled).apply()
+    }
+
+    fun setIconOnlyNav(enabled: Boolean) {
+        _iconOnlyNav.value = enabled
+        prefs.edit().putBoolean("icon_only_nav", enabled).apply()
+    }
+
+    fun setNavIndicatorSize(size: String) {
+        _navIndicatorSize.value = size
+        prefs.edit().putString("nav_indicator_size", size).apply()
+    }
+
+    fun setNavIndicatorScale(scale: Float) {
+        _navIndicatorScale.value = scale
+        prefs.edit().putFloat("nav_indicator_scale", scale).apply()
+    }
+
+    fun toggleTabEnabled(tabKey: String) {
+        val current = _enabledTabs.value.toMutableSet()
+        if (current.contains(tabKey)) {
+            if (current.size > 1) {
+                current.remove(tabKey)
+            }
+        } else {
+            current.add(tabKey)
+        }
+        _enabledTabs.value = current
+        prefs.edit().putStringSet("enabled_tabs", current).apply()
+    }
+
+    fun moveTabUp(index: Int) {
+        if (index <= 0) return
+        val current = _tabOrder.value.toMutableList()
+        val item = current.removeAt(index)
+        current.add(index - 1, item)
+        saveTabOrder(current)
+    }
+
+    fun moveTabDown(index: Int) {
+        if (index >= _tabOrder.value.size - 1) return
+        val current = _tabOrder.value.toMutableList()
+        val item = current.removeAt(index)
+        current.add(index + 1, item)
+        saveTabOrder(current)
+    }
+
+    fun resetTabOrder() {
+        saveTabOrder(defaultTabList)
+    }
+
+    private fun saveTabOrder(order: List<String>) {
+        _tabOrder.value = order
+        prefs.edit().putString("tab_order", order.joinToString(",")).apply()
+    }
+
+    fun toggleFavorite(entry: CalculationEntity) {
+        viewModelScope.launch {
+            dao.update(entry.copy(isFavorite = !entry.isFavorite))
+        }
+    }
+
+    fun updateEntryNote(entry: CalculationEntity, note: String) {
+        viewModelScope.launch {
+            dao.update(entry.copy(note = if (note.isBlank()) null else note))
+        }
+    }
+
+    fun deleteHistoryEntry(entry: CalculationEntity) {
+        viewModelScope.launch {
+            dao.delete(entry)
+        }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch {
+            val cat = filterCategory.value
+            if (cat == "ALL" || cat == "FAVORITES") {
+                dao.clearAll()
+            } else {
+                dao.clearByCategory(cat)
+            }
+        }
+    }
+
+    fun setFilterCategory(cat: String) {
+        filterCategory.value = cat
+    }
+
+    fun setSearchQuery(query: String) {
+        searchQuery.value = query
+    }
+}

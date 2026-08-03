@@ -1,0 +1,311 @@
+package com.example.util
+
+import kotlin.math.*
+
+object MathEvaluator {
+
+    fun evaluate(expression: String, isDegreeMode: Boolean = true, precision: Int = -1): EvaluationResult {
+        if (expression.isBlank()) return EvaluationResult.Success(0.0, "0")
+        try {
+            val sanitized = sanitizeExpression(expression)
+            val tokens = tokenize(sanitized)
+            val rpn = shuntingYard(tokens)
+            val resultValue = evalRPN(rpn, isDegreeMode)
+
+            if (resultValue.isNaN()) {
+                return EvaluationResult.Error("Undefined Result")
+            }
+            if (resultValue.isInfinite()) {
+                return EvaluationResult.Error("Division by Zero / Infinity")
+            }
+
+            val formatted = formatNumber(resultValue, precision)
+            return EvaluationResult.Success(resultValue, formatted)
+        } catch (e: Exception) {
+            return EvaluationResult.Error(e.message ?: "Invalid Syntax")
+        }
+    }
+
+    private fun sanitizeExpression(expr: String): String {
+        var s = expr.replace("×", "*")
+            .replace("÷", "/")
+            .replace("−", "-")
+            .replace("π", "pi")
+            .replace("E", "e")
+            .trim()
+
+        s = preprocessPercentages(s)
+
+        // Insert implicit multiplication: e.g. 2pi -> 2*pi, 3( -> 3*(, )4 -> )*4, pi( -> pi*(, 5sin -> 5*sin, )( -> )*(
+        val implicitRegexes = listOf(
+            Regex("(\\d|\\)|pi|e)(pi|e|\\(|sin|cos|tan|asin|acos|atan|log|ln|sqrt|abs)") to "$1*$2",
+            Regex("(\\)|pi|e)(\\d)") to "$1*$2",
+            Regex("(\\))(\\()") to "$1*$2"
+        )
+
+        for ((regex, replacement) in implicitRegexes) {
+            s = regex.replace(s, replacement)
+        }
+
+        return s
+    }
+
+    private fun preprocessPercentages(input: String): String {
+        var s = input
+        val addSubPctRegex = Regex("((?:\\d+(?:\\.\\d+)?|\\([^)]+\\)))\\s*([+\\-])\\s*(\\d+(?:\\.\\d+)?)\\s*%")
+        while (addSubPctRegex.containsMatchIn(s)) {
+            s = addSubPctRegex.replace(s) { match ->
+                val base = match.groupValues[1]
+                val op = match.groupValues[2]
+                val pct = match.groupValues[3]
+                "$base $op ($base * $pct / 100)"
+            }
+        }
+
+        val mulDivPctRegex = Regex("((?:\\d+(?:\\.\\d+)?|\\([^)]+\\)))\\s*([*/])\\s*(\\d+(?:\\.\\d+)?)\\s*%")
+        while (mulDivPctRegex.containsMatchIn(s)) {
+            s = mulDivPctRegex.replace(s) { match ->
+                val base = match.groupValues[1]
+                val op = match.groupValues[2]
+                val pct = match.groupValues[3]
+                "$base $op ($pct / 100)"
+            }
+        }
+
+        val standalonePctRegex = Regex("(\\d+(?:\\.\\d+)?)\\s*%")
+        s = standalonePctRegex.replace(s) { match ->
+            "(${match.groupValues[1]} / 100)"
+        }
+
+        return s
+    }
+
+    private fun tokenize(expr: String): List<String> {
+        val tokens = mutableListOf<String>()
+        var i = 0
+        while (i < expr.length) {
+            val c = expr[i]
+            when {
+                c.isWhitespace() -> i++
+                c in "+-*/^()%!" -> {
+                    // Check for unary minus vs binary minus
+                    if (c == '-') {
+                        val prevToken = tokens.lastOrNull()
+                        val isUnary = prevToken == null || prevToken in "+-*/^(,sin,cos,tan,asin,acos,atan,log,ln,sqrt,abs"
+                        if (isUnary) {
+                            tokens.add("neg")
+                            i++
+                            continue
+                        }
+                    }
+                    tokens.add(c.toString())
+                    i++
+                }
+                c.isDigit() || c == '.' -> {
+                    val sb = StringBuilder()
+                    while (i < expr.length && (expr[i].isDigit() || expr[i] == '.')) {
+                        sb.append(expr[i])
+                        i++
+                    }
+                    tokens.add(sb.toString())
+                }
+                c.isLetter() -> {
+                    val sb = StringBuilder()
+                    while (i < expr.length && expr[i].isLetter()) {
+                        sb.append(expr[i])
+                        i++
+                    }
+                    val word = sb.toString().lowercase()
+                    tokens.add(word)
+                }
+                else -> i++
+            }
+        }
+        return tokens
+    }
+
+    private fun precedence(op: String): Int {
+        return when (op) {
+            "+", "-" -> 1
+            "*", "/", "%" -> 2
+            "^" -> 3
+            "neg" -> 4
+            "!" -> 5
+            "sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "abs" -> 6
+            else -> 0
+        }
+    }
+
+    private fun isRightAssociative(op: String): Boolean {
+        return op == "^" || op == "neg"
+    }
+
+    private fun shuntingYard(tokens: List<String>): List<String> {
+        val output = mutableListOf<String>()
+        val operatorStack = mutableListOf<String>()
+
+        val functions = setOf("sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "abs")
+
+        for (token in tokens) {
+            when {
+                token.toDoubleOrNull() != null -> output.add(token)
+                token == "pi" || token == "e" -> output.add(token)
+                token in functions -> operatorStack.add(token)
+                token in listOf("+", "-", "*", "/", "%", "^", "neg", "!") -> {
+                    while (operatorStack.isNotEmpty()) {
+                        val top = operatorStack.last()
+                        if (top == "(") break
+                        val p1 = precedence(token)
+                        val p2 = precedence(top)
+                        if (p2 > p1 || (p2 == p1 && !isRightAssociative(token))) {
+                            output.add(operatorStack.removeAt(operatorStack.lastIndex))
+                        } else {
+                            break
+                        }
+                    }
+                    operatorStack.add(token)
+                }
+                token == "(" -> operatorStack.add(token)
+                token == ")" -> {
+                    var matched = false
+                    while (operatorStack.isNotEmpty()) {
+                        val top = operatorStack.removeAt(operatorStack.lastIndex)
+                        if (top == "(") {
+                            matched = true
+                            break
+                        }
+                        output.add(top)
+                    }
+                    if (!matched) throw IllegalArgumentException("Mismatched parentheses")
+                    if (operatorStack.isNotEmpty() && operatorStack.last() in functions) {
+                        output.add(operatorStack.removeAt(operatorStack.lastIndex))
+                    }
+                }
+            }
+        }
+
+        while (operatorStack.isNotEmpty()) {
+            val top = operatorStack.removeAt(operatorStack.lastIndex)
+            if (top == "(" || top == ")") throw IllegalArgumentException("Mismatched parentheses")
+            output.add(top)
+        }
+
+        return output
+    }
+
+    private fun evalRPN(rpn: List<String>, isDegreeMode: Boolean): Double {
+        val stack = mutableListOf<Double>()
+
+        for (token in rpn) {
+            val num = token.toDoubleOrNull()
+            if (num != null) {
+                stack.add(num)
+                continue
+            }
+
+            when (token) {
+                "pi" -> stack.add(PI)
+                "e" -> stack.add(E)
+                "neg" -> {
+                    if (stack.isEmpty()) throw IllegalArgumentException("Syntax Error")
+                    val a = stack.removeAt(stack.lastIndex)
+                    stack.add(-a)
+                }
+                "!" -> {
+                    if (stack.isEmpty()) throw IllegalArgumentException("Syntax Error")
+                    val a = stack.removeAt(stack.lastIndex)
+                    stack.add(factorial(a))
+                }
+                "+", "-", "*", "/", "%", "^" -> {
+                    if (stack.size < 2) throw IllegalArgumentException("Syntax Error")
+                    val b = stack.removeAt(stack.lastIndex)
+                    val a = stack.removeAt(stack.lastIndex)
+                    val res = when (token) {
+                        "+" -> a + b
+                        "-" -> a - b
+                        "*" -> a * b
+                        "/" -> if (b == 0.0) Double.NaN else a / b
+                        "%" -> a % b
+                        "^" -> a.pow(b)
+                        else -> 0.0
+                    }
+                    stack.add(res)
+                }
+                "sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "abs" -> {
+                    if (stack.isEmpty()) throw IllegalArgumentException("Syntax Error")
+                    val a = stack.removeAt(stack.lastIndex)
+                    val radVal = if (isDegreeMode) Math.toRadians(a) else a
+                    val res = when (token) {
+                        "sin" -> sin(radVal)
+                        "cos" -> cos(radVal)
+                        "tan" -> tan(radVal)
+                        "asin" -> {
+                            val v = asin(a)
+                            if (isDegreeMode) Math.toDegrees(v) else v
+                        }
+                        "acos" -> {
+                            val v = acos(a)
+                            if (isDegreeMode) Math.toDegrees(v) else v
+                        }
+                        "atan" -> {
+                            val v = atan(a)
+                            if (isDegreeMode) Math.toDegrees(v) else v
+                        }
+                        "log" -> log10(a)
+                        "ln" -> ln(a)
+                        "sqrt" -> sqrt(a)
+                        "abs" -> abs(a)
+                        else -> 0.0
+                    }
+                    stack.add(res)
+                }
+                else -> throw IllegalArgumentException("Unknown operator: $token")
+            }
+        }
+
+        if (stack.size != 1) throw IllegalArgumentException("Invalid Expression")
+        return stack.first()
+    }
+
+    private fun factorial(n: Double): Double {
+        if (n < 0 || n != floor(n)) throw IllegalArgumentException("Factorial undefined for non-integers")
+        if (n > 170) return Double.POSITIVE_INFINITY
+        var res = 1.0
+        for (i in 2..n.toInt()) {
+            res *= i
+        }
+        return res
+    }
+
+    fun formatNumber(value: Double, precision: Int = -1): String {
+        if (value.isNaN()) return "Error"
+        if (value.isInfinite()) return if (value > 0) "Infinity" else "-Infinity"
+
+        // Round tiny precision artifacts e.g. 0.0000000000000001 -> 0
+        val rounded = if (abs(value) < 1e-12) 0.0 else value
+
+        if (precision >= 0) {
+            val formatStr = "%.${precision}f"
+            return formatStr.format(rounded).replace(',', '.')
+        }
+
+        if (rounded == floor(rounded) && abs(rounded) < 1e12) {
+            return rounded.toLong().toString()
+        }
+
+        // Use clean decimal format without unnecessary trailing zeros
+        val str = "%.8f".format(rounded).replace(',', '.')
+        val trimmed = str.dropLastWhile { it == '0' }.dropLastWhile { it == '.' }
+
+        return if (trimmed.length > 14) {
+            "%.6e".format(rounded)
+        } else {
+            trimmed
+        }
+    }
+}
+
+sealed class EvaluationResult {
+    data class Success(val rawValue: Double, val formattedResult: String) : EvaluationResult()
+    data class Error(val message: String) : EvaluationResult()
+}
