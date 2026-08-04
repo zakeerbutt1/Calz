@@ -66,6 +66,37 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _displayAlign = MutableStateFlow(prefs.getString("display_align", "RIGHT") ?: "RIGHT")
     val displayAlign: StateFlow<String> = _displayAlign.asStateFlow()
 
+    // --- GRANULAR DISPLAY & KEYPAD LAYOUT CUSTOMIZATION ---
+    private val _displayHeightDp = MutableStateFlow(prefs.getInt("display_height_dp", 135))
+    val displayHeightDp: StateFlow<Int> = _displayHeightDp.asStateFlow()
+
+    private val _displayWidthPaddingDp = MutableStateFlow(prefs.getInt("display_width_padding_dp", 12))
+    val displayWidthPaddingDp: StateFlow<Int> = _displayWidthPaddingDp.asStateFlow()
+
+    private val _displayCornerRadiusDp = MutableStateFlow(prefs.getInt("display_corner_radius_dp", 28))
+    val displayCornerRadiusDp: StateFlow<Int> = _displayCornerRadiusDp.asStateFlow()
+
+    private val _displayMainFontSizeSp = MutableStateFlow(prefs.getInt("display_main_font_size_sp", 34))
+    val displayMainFontSizeSp: StateFlow<Int> = _displayMainFontSizeSp.asStateFlow()
+
+    private val _displayPreviewFontSizeSp = MutableStateFlow(prefs.getInt("display_preview_font_size_sp", 24))
+    val displayPreviewFontSizeSp: StateFlow<Int> = _displayPreviewFontSizeSp.asStateFlow()
+
+    private val _keypadHeightScale = MutableStateFlow(prefs.getFloat("keypad_height_scale", 1.0f))
+    val keypadHeightScale: StateFlow<Float> = _keypadHeightScale.asStateFlow()
+
+    private val _keypadWidthPaddingDp = MutableStateFlow(prefs.getInt("keypad_width_padding_dp", 6))
+    val keypadWidthPaddingDp: StateFlow<Int> = _keypadWidthPaddingDp.asStateFlow()
+
+    private val _keypadGridSpacingDp = MutableStateFlow(prefs.getInt("keypad_grid_spacing_dp", 6))
+    val keypadGridSpacingDp: StateFlow<Int> = _keypadGridSpacingDp.asStateFlow()
+
+    private val _keypadBtnCornerRadiusDp = MutableStateFlow(prefs.getInt("keypad_btn_corner_radius_dp", 18))
+    val keypadBtnCornerRadiusDp: StateFlow<Int> = _keypadBtnCornerRadiusDp.asStateFlow()
+
+    private val _keypadBtnFontSizeSp = MutableStateFlow(prefs.getInt("keypad_btn_font_size_sp", 20))
+    val keypadBtnFontSizeSp: StateFlow<Int> = _keypadBtnFontSizeSp.asStateFlow()
+
     private val _showLivePreview = MutableStateFlow(prefs.getBoolean("show_live_preview", true))
     val showLivePreview: StateFlow<Boolean> = _showLivePreview.asStateFlow()
 
@@ -569,6 +600,69 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun setDisplayAlign(align: String) {
         _displayAlign.value = align
         prefs.edit().putString("display_align", align).apply()
+    }
+
+    fun setDisplayHeightDp(heightDp: Int) {
+        _displayHeightDp.value = heightDp
+        prefs.edit().putInt("display_height_dp", heightDp).apply()
+    }
+
+    fun setDisplayWidthPaddingDp(paddingDp: Int) {
+        _displayWidthPaddingDp.value = paddingDp
+        prefs.edit().putInt("display_width_padding_dp", paddingDp).apply()
+    }
+
+    fun setDisplayCornerRadiusDp(radiusDp: Int) {
+        _displayCornerRadiusDp.value = radiusDp
+        prefs.edit().putInt("display_corner_radius_dp", radiusDp).apply()
+    }
+
+    fun setDisplayMainFontSizeSp(sizeSp: Int) {
+        _displayMainFontSizeSp.value = sizeSp
+        prefs.edit().putInt("display_main_font_size_sp", sizeSp).apply()
+    }
+
+    fun setDisplayPreviewFontSizeSp(sizeSp: Int) {
+        _displayPreviewFontSizeSp.value = sizeSp
+        prefs.edit().putInt("display_preview_font_size_sp", sizeSp).apply()
+    }
+
+    fun setKeypadHeightScale(scale: Float) {
+        _keypadHeightScale.value = scale
+        prefs.edit().putFloat("keypad_height_scale", scale).apply()
+    }
+
+    fun setKeypadWidthPaddingDp(paddingDp: Int) {
+        _keypadWidthPaddingDp.value = paddingDp
+        prefs.edit().putInt("keypad_width_padding_dp", paddingDp).apply()
+    }
+
+    fun setKeypadGridSpacingDp(spacingDp: Int) {
+        _keypadGridSpacingDp.value = spacingDp
+        prefs.edit().putInt("keypad_grid_spacing_dp", spacingDp).apply()
+    }
+
+    fun setKeypadBtnCornerRadiusDp(radiusDp: Int) {
+        _keypadBtnCornerRadiusDp.value = radiusDp
+        prefs.edit().putInt("keypad_btn_corner_radius_dp", radiusDp).apply()
+    }
+
+    fun setKeypadBtnFontSizeSp(sizeSp: Int) {
+        _keypadBtnFontSizeSp.value = sizeSp
+        prefs.edit().putInt("keypad_btn_font_size_sp", sizeSp).apply()
+    }
+
+    fun resetLayoutCustomization() {
+        setDisplayHeightDp(135)
+        setDisplayWidthPaddingDp(12)
+        setDisplayCornerRadiusDp(28)
+        setDisplayMainFontSizeSp(34)
+        setDisplayPreviewFontSizeSp(24)
+        setKeypadHeightScale(1.0f)
+        setKeypadWidthPaddingDp(6)
+        setKeypadGridSpacingDp(6)
+        setKeypadBtnCornerRadiusDp(18)
+        setKeypadBtnFontSizeSp(20)
     }
 
     fun setShowLivePreview(show: Boolean) {

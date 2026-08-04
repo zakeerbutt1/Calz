@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,36 +42,52 @@ fun DisplayPanel(
     modifier: Modifier = Modifier,
     displayFontSize: String = "NORMAL",
     displayAlign: String = "RIGHT",
-    showLivePreview: Boolean = true
+    showLivePreview: Boolean = true,
+    customHeightDp: Int = 135,
+    customWidthPaddingDp: Int = 12,
+    customCornerRadiusDp: Int = 28,
+    customMainFontSizeSp: Int = 34,
+    customPreviewFontSizeSp: Int = 24
 ) {
     val scrollState = rememberScrollState()
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
 
-    val mainTextSize = when (displayFontSize) {
-        "LARGE" -> 40.sp
-        "XLARGE" -> 48.sp
-        else -> 32.sp
+    val mainTextSize = if (customMainFontSizeSp > 0) {
+        customMainFontSizeSp.sp
+    } else {
+        when (displayFontSize) {
+            "LARGE" -> 40.sp
+            "XLARGE" -> 48.sp
+            else -> 32.sp
+        }
     }
 
-    val previewTextSize = when (displayFontSize) {
-        "LARGE" -> 28.sp
-        "XLARGE" -> 32.sp
-        else -> 24.sp
+    val previewTextSize = if (customPreviewFontSizeSp > 0) {
+        customPreviewFontSizeSp.sp
+    } else {
+        when (displayFontSize) {
+            "LARGE" -> 28.sp
+            "XLARGE" -> 32.sp
+            else -> 24.sp
+        }
     }
 
     val textAlignment = if (displayAlign == "LEFT") TextAlign.Start else TextAlign.End
 
     LaunchedEffect(expression) {
-        scrollState.animateScrollTo(scrollState.maxValue)
+        if (scrollState.maxValue > 0) {
+            scrollState.scrollTo(scrollState.maxValue)
+        }
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .heightIn(min = customHeightDp.dp)
+            .padding(horizontal = customWidthPaddingDp.dp, vertical = 6.dp)
             .testTag("display_panel_card"),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(customCornerRadiusDp.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
         ),

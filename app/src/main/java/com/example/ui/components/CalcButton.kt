@@ -34,6 +34,8 @@ fun CalcButton(
     isCompact: Boolean = false,
     btnShape: String = "ROUNDED",
     testTag: String = "calc_btn_$text",
+    customCornerRadiusDp: Int? = null,
+    customFontSizeSp: Int? = null,
     onClick: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
@@ -54,13 +56,19 @@ fun CalcButton(
         CalcButtonType.EQUALS -> MaterialTheme.colorScheme.onPrimary
     }
 
-    val cornerRadius = when (btnShape) {
-        "EXTRA_ROUNDED" -> if (isCompact) 18.dp else 28.dp
-        "SQUARE" -> 6.dp
-        "PILL" -> 50.dp
-        else -> if (isCompact) 12.dp else 20.dp
+    val cornerRadius = if (customCornerRadiusDp != null && customCornerRadiusDp >= 0) {
+        customCornerRadiusDp.dp
+    } else {
+        when (btnShape) {
+            "EXTRA_ROUNDED" -> if (isCompact) 18.dp else 28.dp
+            "SQUARE" -> 6.dp
+            "PILL" -> 50.dp
+            else -> if (isCompact) 12.dp else 20.dp
+        }
     }
-    val fontSize = if (isCompact) {
+    val fontSize = if (customFontSizeSp != null && customFontSizeSp > 0) {
+        customFontSizeSp.sp
+    } else if (isCompact) {
         if (text.length > 3) 13.sp else 17.sp
     } else {
         if (text.length > 3) 15.sp else 20.sp

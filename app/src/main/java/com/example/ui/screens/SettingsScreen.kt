@@ -113,6 +113,18 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
     val displayAlign by viewModel.displayAlign.collectAsStateWithLifecycle()
     val showLivePreview by viewModel.showLivePreview.collectAsStateWithLifecycle()
 
+    val displayHeightDp by viewModel.displayHeightDp.collectAsStateWithLifecycle()
+    val displayWidthPaddingDp by viewModel.displayWidthPaddingDp.collectAsStateWithLifecycle()
+    val displayCornerRadiusDp by viewModel.displayCornerRadiusDp.collectAsStateWithLifecycle()
+    val displayMainFontSizeSp by viewModel.displayMainFontSizeSp.collectAsStateWithLifecycle()
+    val displayPreviewFontSizeSp by viewModel.displayPreviewFontSizeSp.collectAsStateWithLifecycle()
+
+    val keypadHeightScale by viewModel.keypadHeightScale.collectAsStateWithLifecycle()
+    val keypadWidthPaddingDp by viewModel.keypadWidthPaddingDp.collectAsStateWithLifecycle()
+    val keypadGridSpacingDp by viewModel.keypadGridSpacingDp.collectAsStateWithLifecycle()
+    val keypadBtnCornerRadiusDp by viewModel.keypadBtnCornerRadiusDp.collectAsStateWithLifecycle()
+    val keypadBtnFontSizeSp by viewModel.keypadBtnFontSizeSp.collectAsStateWithLifecycle()
+
     var activeSubPage by remember { mutableStateOf<SettingsSubPage?>(null) }
     var showPinDialog by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
@@ -272,6 +284,168 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                                 onCheckedChange = { viewModel.setCompactView(it) },
                                 modifier = Modifier.testTag("compact_view_switch")
                             )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Detailed Granular Layout Customization Card
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("Display & Keypad Custom Dimensions", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+
+                        // Display Height Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Display Height", fontSize = 14.sp)
+                                Text("${displayHeightDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = displayHeightDp.toFloat(),
+                                onValueChange = { viewModel.setDisplayHeightDp(it.toInt()) },
+                                valueRange = 80f..260f,
+                                steps = 17
+                            )
+                        }
+
+                        // Display Horizontal Padding Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Display Width Padding", fontSize = 14.sp)
+                                Text("${displayWidthPaddingDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = displayWidthPaddingDp.toFloat(),
+                                onValueChange = { viewModel.setDisplayWidthPaddingDp(it.toInt()) },
+                                valueRange = 0f..32f,
+                                steps = 15
+                            )
+                        }
+
+                        // Display Corner Radius Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Display Corner Softness", fontSize = 14.sp)
+                                Text("${displayCornerRadiusDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = displayCornerRadiusDp.toFloat(),
+                                onValueChange = { viewModel.setDisplayCornerRadiusDp(it.toInt()) },
+                                valueRange = 0f..40f,
+                                steps = 19
+                            )
+                        }
+
+                        // Display Main Text Size Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Main Expression Font Size", fontSize = 14.sp)
+                                Text("${displayMainFontSizeSp} sp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = displayMainFontSizeSp.toFloat(),
+                                onValueChange = { viewModel.setDisplayMainFontSizeSp(it.toInt()) },
+                                valueRange = 20f..60f,
+                                steps = 19
+                            )
+                        }
+
+                        // Display Preview Text Size Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Live Preview Font Size", fontSize = 14.sp)
+                                Text("${displayPreviewFontSizeSp} sp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = displayPreviewFontSizeSp.toFloat(),
+                                onValueChange = { viewModel.setDisplayPreviewFontSizeSp(it.toInt()) },
+                                valueRange = 14f..38f,
+                                steps = 11
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        // Keypad Height Scale Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Keypad Height Proportion", fontSize = 14.sp)
+                                Text(String.format("%.1fx", keypadHeightScale), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = keypadHeightScale,
+                                onValueChange = { viewModel.setKeypadHeightScale(it) },
+                                valueRange = 0.6f..1.6f,
+                                steps = 9
+                            )
+                        }
+
+                        // Keypad Horizontal Margin Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Keypad Width Side Padding", fontSize = 14.sp)
+                                Text("${keypadWidthPaddingDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = keypadWidthPaddingDp.toFloat(),
+                                onValueChange = { viewModel.setKeypadWidthPaddingDp(it.toInt()) },
+                                valueRange = 0f..40f,
+                                steps = 19
+                            )
+                        }
+
+                        // Keypad Grid Gap Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Button Grid Gap", fontSize = 14.sp)
+                                Text("${keypadGridSpacingDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = keypadGridSpacingDp.toFloat(),
+                                onValueChange = { viewModel.setKeypadGridSpacingDp(it.toInt()) },
+                                valueRange = 1f..16f,
+                                steps = 14
+                            )
+                        }
+
+                        // Button Corner Softness Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Button Corner Softness", fontSize = 14.sp)
+                                Text("${keypadBtnCornerRadiusDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = keypadBtnCornerRadiusDp.toFloat(),
+                                onValueChange = { viewModel.setKeypadBtnCornerRadiusDp(it.toInt()) },
+                                valueRange = 0f..50f,
+                                steps = 24
+                            )
+                        }
+
+                        // Button Font Size Slider
+                        Column {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Button Font Size", fontSize = 14.sp)
+                                Text("${keypadBtnFontSizeSp} sp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            }
+                            Slider(
+                                value = keypadBtnFontSizeSp.toFloat(),
+                                onValueChange = { viewModel.setKeypadBtnFontSizeSp(it.toInt()) },
+                                valueRange = 12f..32f,
+                                steps = 19
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = { viewModel.resetLayoutCustomization() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Reset All Layout Customizations to Defaults")
                         }
                     }
                 }

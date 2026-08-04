@@ -38,9 +38,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import com.example.data.db.CalculationEntity
 import com.example.ui.components.HistoryItemActionSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -69,17 +71,18 @@ import com.example.ui.viewmodel.CalculatorViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StandardCalculatorScreen(
-    viewModel: CalculatorViewModel,
-    expression: String,
-    previewResult: String,
-    isDegreeMode: Boolean,
-    memoryValue: Double,
-    isInvMode: Boolean
+    viewModel: CalculatorViewModel
 ) {
     var isScientificExpanded by remember { mutableStateOf(false) }
     var showCustomizeSheet by remember { mutableStateOf(false) }
     var showGuideSheet by remember { mutableStateOf(false) }
     var selectedHistoryItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
+
+    val expression by viewModel.expression.collectAsStateWithLifecycle()
+    val previewResult by viewModel.previewResult.collectAsStateWithLifecycle()
+    val isDegreeMode by viewModel.isDegreeMode.collectAsStateWithLifecycle()
+    val memoryValue by viewModel.memoryValue.collectAsStateWithLifecycle()
+    val isInvMode by viewModel.isInvMode.collectAsStateWithLifecycle()
 
     val topHistoryBannerVisible by viewModel.topHistoryBannerVisible.collectAsStateWithLifecycle()
     val historyList by viewModel.historyList.collectAsStateWithLifecycle()
@@ -90,13 +93,26 @@ fun StandardCalculatorScreen(
     val showLivePreview by viewModel.showLivePreview.collectAsStateWithLifecycle()
     val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
 
+    // Granular layout customization states
+    val displayHeightDp by viewModel.displayHeightDp.collectAsStateWithLifecycle()
+    val displayWidthPaddingDp by viewModel.displayWidthPaddingDp.collectAsStateWithLifecycle()
+    val displayCornerRadiusDp by viewModel.displayCornerRadiusDp.collectAsStateWithLifecycle()
+    val displayMainFontSizeSp by viewModel.displayMainFontSizeSp.collectAsStateWithLifecycle()
+    val displayPreviewFontSizeSp by viewModel.displayPreviewFontSizeSp.collectAsStateWithLifecycle()
+
+    val keypadHeightScale by viewModel.keypadHeightScale.collectAsStateWithLifecycle()
+    val keypadWidthPaddingDp by viewModel.keypadWidthPaddingDp.collectAsStateWithLifecycle()
+    val keypadGridSpacingDp by viewModel.keypadGridSpacingDp.collectAsStateWithLifecycle()
+    val keypadBtnCornerRadiusDp by viewModel.keypadBtnCornerRadiusDp.collectAsStateWithLifecycle()
+    val keypadBtnFontSizeSp by viewModel.keypadBtnFontSizeSp.collectAsStateWithLifecycle()
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .padding(if (compactView) 4.dp else 8.dp)
     ) {
         val isWide = maxWidth >= 600.dp || (maxWidth > maxHeight && maxHeight < 500.dp)
-        val gridSpacing = if (compactView) 4.dp else 6.dp
+        val gridSpacing = keypadGridSpacingDp.dp
 
         if (isWide) {
             // --- WIDE SCREEN / LANDSCAPE SPLIT LAYOUT ---
@@ -119,7 +135,12 @@ fun StandardCalculatorScreen(
                         onToggleDegree = { viewModel.toggleDegreeMode() },
                         displayFontSize = displayFontSize,
                         displayAlign = displayAlign,
-                        showLivePreview = showLivePreview
+                        showLivePreview = showLivePreview,
+                        customHeightDp = displayHeightDp,
+                        customWidthPaddingDp = displayWidthPaddingDp,
+                        customCornerRadiusDp = displayCornerRadiusDp,
+                        customMainFontSizeSp = displayMainFontSizeSp,
+                        customPreviewFontSizeSp = displayPreviewFontSizeSp
                     )
 
                     // Toolbar
@@ -361,7 +382,12 @@ fun StandardCalculatorScreen(
                     onToggleDegree = { viewModel.toggleDegreeMode() },
                     displayFontSize = displayFontSize,
                     displayAlign = displayAlign,
-                    showLivePreview = showLivePreview
+                    showLivePreview = showLivePreview,
+                    customHeightDp = displayHeightDp,
+                    customWidthPaddingDp = displayWidthPaddingDp,
+                    customCornerRadiusDp = displayCornerRadiusDp,
+                    customMainFontSizeSp = displayMainFontSizeSp,
+                    customPreviewFontSizeSp = displayPreviewFontSizeSp
                 )
 
                 // Toolbar Row
@@ -484,12 +510,12 @@ fun StandardCalculatorScreen(
                     }
                 }
 
-                // Standard Keypad Column - auto-resizing via weight
+                // Standard Keypad Column - auto-resizing via weight & horizontal padding
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .padding(gridSpacing),
+                        .weight(keypadHeightScale)
+                        .padding(horizontal = keypadWidthPaddingDp.dp, vertical = gridSpacing),
                     verticalArrangement = Arrangement.spacedBy(gridSpacing)
                 ) {
                     Row(
@@ -498,10 +524,10 @@ fun StandardCalculatorScreen(
                             .weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                     ) {
-                        CalcButton("AC", CalcButtonType.ACTION, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onClearAll() }
-                        CalcButton("(", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("(") }
-                        CalcButton(")", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput(")") }
-                        CalcButton("÷", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("÷") }
+                        CalcButton("AC", CalcButtonType.ACTION, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onClearAll() }
+                        CalcButton("(", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("(") }
+                        CalcButton(")", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput(")") }
+                        CalcButton("÷", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("÷") }
                     }
 
                     Row(
@@ -510,10 +536,10 @@ fun StandardCalculatorScreen(
                             .weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                     ) {
-                        CalcButton("7", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("7") }
-                        CalcButton("8", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("8") }
-                        CalcButton("9", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("9") }
-                        CalcButton("×", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("×") }
+                        CalcButton("7", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("7") }
+                        CalcButton("8", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("8") }
+                        CalcButton("9", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("9") }
+                        CalcButton("×", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("×") }
                     }
 
                     Row(
@@ -522,10 +548,10 @@ fun StandardCalculatorScreen(
                             .weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                     ) {
-                        CalcButton("4", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("4") }
-                        CalcButton("5", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("5") }
-                        CalcButton("6", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("6") }
-                        CalcButton("−", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("−") }
+                        CalcButton("4", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("4") }
+                        CalcButton("5", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("5") }
+                        CalcButton("6", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("6") }
+                        CalcButton("−", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("−") }
                     }
 
                     Row(
@@ -534,10 +560,10 @@ fun StandardCalculatorScreen(
                             .weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                     ) {
-                        CalcButton("1", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("1") }
-                        CalcButton("2", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("2") }
-                        CalcButton("3", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("3") }
-                        CalcButton("+", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("+") }
+                        CalcButton("1", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("1") }
+                        CalcButton("2", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("2") }
+                        CalcButton("3", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("3") }
+                        CalcButton("+", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("+") }
                     }
 
                     Row(
@@ -546,10 +572,10 @@ fun StandardCalculatorScreen(
                             .weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                     ) {
-                        CalcButton("0", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("0") }
-                        CalcButton("%", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("%") }
-                        CalcButton(".", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput(".") }
-                        CalcButton("=", CalcButtonType.EQUALS, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onCalculate() }
+                        CalcButton("0", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("0") }
+                        CalcButton("%", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput("%") }
+                        CalcButton(".", CalcButtonType.NUMBER, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onAppendInput(".") }
+                        CalcButton("=", CalcButtonType.EQUALS, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = keypadBtnFontSizeSp) { viewModel.onCalculate() }
                     }
                 }
             }
@@ -632,6 +658,161 @@ fun StandardCalculatorScreen(
                         onClick = { viewModel.setDisplayAlign("LEFT") },
                         label = { Text("Left Aligned") }
                     )
+                }
+
+                HorizontalDivider()
+
+                Text("Display Dimensions & Text", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+
+                // Display Height Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Display Height", fontSize = 14.sp)
+                        Text("${displayHeightDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = displayHeightDp.toFloat(),
+                        onValueChange = { viewModel.setDisplayHeightDp(it.toInt()) },
+                        valueRange = 80f..260f,
+                        steps = 17
+                    )
+                }
+
+                // Display Horizontal Padding Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Display Width Padding", fontSize = 14.sp)
+                        Text("${displayWidthPaddingDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = displayWidthPaddingDp.toFloat(),
+                        onValueChange = { viewModel.setDisplayWidthPaddingDp(it.toInt()) },
+                        valueRange = 0f..32f,
+                        steps = 15
+                    )
+                }
+
+                // Display Corner Radius Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Display Corner Softness", fontSize = 14.sp)
+                        Text("${displayCornerRadiusDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = displayCornerRadiusDp.toFloat(),
+                        onValueChange = { viewModel.setDisplayCornerRadiusDp(it.toInt()) },
+                        valueRange = 0f..40f,
+                        steps = 19
+                    )
+                }
+
+                // Display Main Text Size Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Main Expression Font Size", fontSize = 14.sp)
+                        Text("${displayMainFontSizeSp} sp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = displayMainFontSizeSp.toFloat(),
+                        onValueChange = { viewModel.setDisplayMainFontSizeSp(it.toInt()) },
+                        valueRange = 20f..60f,
+                        steps = 19
+                    )
+                }
+
+                // Display Preview Text Size Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Live Preview Font Size", fontSize = 14.sp)
+                        Text("${displayPreviewFontSizeSp} sp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = displayPreviewFontSizeSp.toFloat(),
+                        onValueChange = { viewModel.setDisplayPreviewFontSizeSp(it.toInt()) },
+                        valueRange = 14f..38f,
+                        steps = 11
+                    )
+                }
+
+                HorizontalDivider()
+
+                Text("Keypad Dimensions & Buttons", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+
+                // Keypad Height Scale Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Keypad Height Proportion", fontSize = 14.sp)
+                        Text(String.format("%.1fx", keypadHeightScale), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = keypadHeightScale,
+                        onValueChange = { viewModel.setKeypadHeightScale(it) },
+                        valueRange = 0.6f..1.6f,
+                        steps = 9
+                    )
+                }
+
+                // Keypad Horizontal Margin Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Keypad Width Side Padding", fontSize = 14.sp)
+                        Text("${keypadWidthPaddingDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = keypadWidthPaddingDp.toFloat(),
+                        onValueChange = { viewModel.setKeypadWidthPaddingDp(it.toInt()) },
+                        valueRange = 0f..40f,
+                        steps = 19
+                    )
+                }
+
+                // Keypad Grid Gap Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Button Grid Gap", fontSize = 14.sp)
+                        Text("${keypadGridSpacingDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = keypadGridSpacingDp.toFloat(),
+                        onValueChange = { viewModel.setKeypadGridSpacingDp(it.toInt()) },
+                        valueRange = 1f..16f,
+                        steps = 14
+                    )
+                }
+
+                // Button Corner Softness Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Button Corner Softness", fontSize = 14.sp)
+                        Text("${keypadBtnCornerRadiusDp} dp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = keypadBtnCornerRadiusDp.toFloat(),
+                        onValueChange = { viewModel.setKeypadBtnCornerRadiusDp(it.toInt()) },
+                        valueRange = 0f..50f,
+                        steps = 24
+                    )
+                }
+
+                // Button Font Size Slider
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Button Font Size", fontSize = 14.sp)
+                        Text("${keypadBtnFontSizeSp} sp", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    Slider(
+                        value = keypadBtnFontSizeSp.toFloat(),
+                        onValueChange = { viewModel.setKeypadBtnFontSizeSp(it.toInt()) },
+                        valueRange = 12f..32f,
+                        steps = 19
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = { viewModel.resetLayoutCustomization() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Reset Layout to Defaults")
                 }
 
                 HorizontalDivider()

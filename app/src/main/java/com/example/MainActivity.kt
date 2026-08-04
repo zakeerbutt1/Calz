@@ -119,28 +119,22 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
     var pinVerificationInput by remember { mutableStateOf("") }
     var pinErrorText by remember { mutableStateOf<String?>(null) }
 
-    // Collect States
+    // Collect Top-Level Layout States
     val isAppLocked by viewModel.isAppLocked.collectAsStateWithLifecycle()
     val tabOrder by viewModel.tabOrder.collectAsStateWithLifecycle()
     val incognitoMode by viewModel.incognitoMode.collectAsStateWithLifecycle()
-
-    val expression by viewModel.expression.collectAsStateWithLifecycle()
-    val previewResult by viewModel.previewResult.collectAsStateWithLifecycle()
-    val isDegreeMode by viewModel.isDegreeMode.collectAsStateWithLifecycle()
-    val memoryValue by viewModel.memoryValue.collectAsStateWithLifecycle()
-    val isInvMode by viewModel.isInvMode.collectAsStateWithLifecycle()
-
-    val unitCategory by viewModel.unitCategory.collectAsStateWithLifecycle()
-    val unitInputValue by viewModel.unitInputValue.collectAsStateWithLifecycle()
-    val unitFrom by viewModel.unitFrom.collectAsStateWithLifecycle()
-    val unitTo by viewModel.unitTo.collectAsStateWithLifecycle()
-    val unitResultValue by viewModel.unitResultValue.collectAsStateWithLifecycle()
 
     val currencyAmount by viewModel.currencyAmount.collectAsStateWithLifecycle()
     val fromCurrency by viewModel.fromCurrency.collectAsStateWithLifecycle()
     val toCurrency by viewModel.toCurrency.collectAsStateWithLifecycle()
     val exchangeState by viewModel.exchangeState.collectAsStateWithLifecycle()
     val convertedCurrency by viewModel.convertedCurrency.collectAsStateWithLifecycle()
+
+    val unitCategory by viewModel.unitCategory.collectAsStateWithLifecycle()
+    val unitInputValue by viewModel.unitInputValue.collectAsStateWithLifecycle()
+    val unitFrom by viewModel.unitFrom.collectAsStateWithLifecycle()
+    val unitTo by viewModel.unitTo.collectAsStateWithLifecycle()
+    val unitResultValue by viewModel.unitResultValue.collectAsStateWithLifecycle()
 
     val historyList by viewModel.historyList.collectAsStateWithLifecycle()
     val filterCategory by viewModel.filterCategory.collectAsStateWithLifecycle()
@@ -442,12 +436,7 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
         ) {
             when (currentScreen) {
                 NavItem.Calculator -> StandardCalculatorScreen(
-                    viewModel = viewModel,
-                    expression = expression,
-                    previewResult = previewResult,
-                    isDegreeMode = isDegreeMode,
-                    memoryValue = memoryValue,
-                    isInvMode = isInvMode
+                    viewModel = viewModel
                 )
                 NavItem.Currency -> CurrencyConverterScreen(
                     viewModel = viewModel,
