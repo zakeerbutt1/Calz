@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,7 +48,8 @@ fun DisplayPanel(
     customWidthPaddingDp: Int = 12,
     customCornerRadiusDp: Int = 28,
     customMainFontSizeSp: Int = 34,
-    customPreviewFontSizeSp: Int = 24
+    customPreviewFontSizeSp: Int = 24,
+    lockKeypadHeight: Boolean = true
 ) {
     val scrollState = rememberScrollState()
     val clipboardManager = LocalClipboardManager.current
@@ -81,10 +83,16 @@ fun DisplayPanel(
         }
     }
 
+    val cardHeightModifier = if (lockKeypadHeight) {
+        Modifier.height(customHeightDp.dp)
+    } else {
+        Modifier.heightIn(min = customHeightDp.dp)
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = customHeightDp.dp)
+            .then(cardHeightModifier)
             .padding(horizontal = customWidthPaddingDp.dp, vertical = 6.dp)
             .testTag("display_panel_card"),
         shape = RoundedCornerShape(customCornerRadiusDp.dp),

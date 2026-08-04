@@ -43,6 +43,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import com.example.data.db.CalculationEntity
 import com.example.ui.components.HistoryItemActionSheet
+import com.example.ui.components.LiveLayoutPreviewCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -105,6 +106,8 @@ fun StandardCalculatorScreen(
     val keypadGridSpacingDp by viewModel.keypadGridSpacingDp.collectAsStateWithLifecycle()
     val keypadBtnCornerRadiusDp by viewModel.keypadBtnCornerRadiusDp.collectAsStateWithLifecycle()
     val keypadBtnFontSizeSp by viewModel.keypadBtnFontSizeSp.collectAsStateWithLifecycle()
+    val lockKeypadHeight by viewModel.lockKeypadHeight.collectAsStateWithLifecycle()
+    val hasUserCustomDefaults by viewModel.hasUserCustomDefaults.collectAsStateWithLifecycle()
 
     BoxWithConstraints(
         modifier = Modifier
@@ -140,7 +143,8 @@ fun StandardCalculatorScreen(
                         customWidthPaddingDp = displayWidthPaddingDp,
                         customCornerRadiusDp = displayCornerRadiusDp,
                         customMainFontSizeSp = displayMainFontSizeSp,
-                        customPreviewFontSizeSp = displayPreviewFontSizeSp
+                        customPreviewFontSizeSp = displayPreviewFontSizeSp,
+                        lockKeypadHeight = lockKeypadHeight
                     )
 
                     // Toolbar
@@ -387,7 +391,8 @@ fun StandardCalculatorScreen(
                     customWidthPaddingDp = displayWidthPaddingDp,
                     customCornerRadiusDp = displayCornerRadiusDp,
                     customMainFontSizeSp = displayMainFontSizeSp,
-                    customPreviewFontSizeSp = displayPreviewFontSizeSp
+                    customPreviewFontSizeSp = displayPreviewFontSizeSp,
+                    lockKeypadHeight = lockKeypadHeight
                 )
 
                 // Toolbar Row
@@ -662,6 +667,43 @@ fun StandardCalculatorScreen(
 
                 HorizontalDivider()
 
+                // Live Preview Card updating live as sliders move
+                LiveLayoutPreviewCard(
+                    displayHeightDp = displayHeightDp,
+                    displayWidthPaddingDp = displayWidthPaddingDp,
+                    displayCornerRadiusDp = displayCornerRadiusDp,
+                    displayMainFontSizeSp = displayMainFontSizeSp,
+                    displayPreviewFontSizeSp = displayPreviewFontSizeSp,
+                    keypadHeightScale = keypadHeightScale,
+                    keypadWidthPaddingDp = keypadWidthPaddingDp,
+                    keypadGridSpacingDp = keypadGridSpacingDp,
+                    keypadBtnCornerRadiusDp = keypadBtnCornerRadiusDp,
+                    keypadBtnFontSizeSp = keypadBtnFontSizeSp,
+                    lockKeypadHeight = lockKeypadHeight
+                )
+
+                // Lock Keypad Height Toggle
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Lock Keypad Height", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Prevents keypad from jumping or expanding when entering numbers",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = lockKeypadHeight,
+                        onCheckedChange = { viewModel.setLockKeypadHeight(it) }
+                    )
+                }
+
+                HorizontalDivider()
+
                 Text("Display Dimensions & Text", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
 
                 // Display Height Slider
@@ -808,11 +850,32 @@ fun StandardCalculatorScreen(
                     )
                 }
 
-                OutlinedButton(
-                    onClick = { viewModel.resetLayoutCustomization() },
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Reset Layout to Defaults")
+                    androidx.compose.material3.Button(
+                        onClick = { viewModel.saveCurrentAsUserDefault() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Save Current Layout as My Custom Default")
+                    }
+
+                    if (hasUserCustomDefaults) {
+                        OutlinedButton(
+                            onClick = { viewModel.resetToUserCustomDefault() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Restore My Saved Custom Default")
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { viewModel.resetToFactoryDefault() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Reset to Factory Initial Defaults")
+                    }
                 }
 
                 HorizontalDivider()

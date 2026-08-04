@@ -48,6 +48,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedButton
+import com.example.ui.components.LiveLayoutPreviewCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -124,6 +125,8 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
     val keypadGridSpacingDp by viewModel.keypadGridSpacingDp.collectAsStateWithLifecycle()
     val keypadBtnCornerRadiusDp by viewModel.keypadBtnCornerRadiusDp.collectAsStateWithLifecycle()
     val keypadBtnFontSizeSp by viewModel.keypadBtnFontSizeSp.collectAsStateWithLifecycle()
+    val lockKeypadHeight by viewModel.lockKeypadHeight.collectAsStateWithLifecycle()
+    val hasUserCustomDefaults by viewModel.hasUserCustomDefaults.collectAsStateWithLifecycle()
 
     var activeSubPage by remember { mutableStateOf<SettingsSubPage?>(null) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -299,6 +302,42 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text("Display & Keypad Custom Dimensions", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
 
+                        LiveLayoutPreviewCard(
+                            displayHeightDp = displayHeightDp,
+                            displayWidthPaddingDp = displayWidthPaddingDp,
+                            displayCornerRadiusDp = displayCornerRadiusDp,
+                            displayMainFontSizeSp = displayMainFontSizeSp,
+                            displayPreviewFontSizeSp = displayPreviewFontSizeSp,
+                            keypadHeightScale = keypadHeightScale,
+                            keypadWidthPaddingDp = keypadWidthPaddingDp,
+                            keypadGridSpacingDp = keypadGridSpacingDp,
+                            keypadBtnCornerRadiusDp = keypadBtnCornerRadiusDp,
+                            keypadBtnFontSizeSp = keypadBtnFontSizeSp,
+                            lockKeypadHeight = lockKeypadHeight
+                        )
+
+                        // Lock Keypad Height Toggle
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Lock Keypad Height", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Prevents keypad height from resizing when entering numbers",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = lockKeypadHeight,
+                                onCheckedChange = { viewModel.setLockKeypadHeight(it) }
+                            )
+                        }
+
+                        HorizontalDivider()
+
                         // Display Height Slider
                         Column {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -441,11 +480,32 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                             )
                         }
 
-                        OutlinedButton(
-                            onClick = { viewModel.resetLayoutCustomization() },
-                            modifier = Modifier.fillMaxWidth()
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Reset All Layout Customizations to Defaults")
+                            androidx.compose.material3.Button(
+                                onClick = { viewModel.saveCurrentAsUserDefault() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Save Current Layout as My Custom Default")
+                            }
+
+                            if (hasUserCustomDefaults) {
+                                OutlinedButton(
+                                    onClick = { viewModel.resetToUserCustomDefault() },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Restore My Saved Custom Default")
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = { viewModel.resetToFactoryDefault() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Reset to Factory Initial Defaults")
+                            }
                         }
                     }
                 }

@@ -97,6 +97,12 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _keypadBtnFontSizeSp = MutableStateFlow(prefs.getInt("keypad_btn_font_size_sp", 20))
     val keypadBtnFontSizeSp: StateFlow<Int> = _keypadBtnFontSizeSp.asStateFlow()
 
+    private val _lockKeypadHeight = MutableStateFlow(prefs.getBoolean("lock_keypad_height", true))
+    val lockKeypadHeight: StateFlow<Boolean> = _lockKeypadHeight.asStateFlow()
+
+    private val _hasUserCustomDefaults = MutableStateFlow(prefs.getBoolean("has_user_custom_defaults", false))
+    val hasUserCustomDefaults: StateFlow<Boolean> = _hasUserCustomDefaults.asStateFlow()
+
     private val _showLivePreview = MutableStateFlow(prefs.getBoolean("show_live_preview", true))
     val showLivePreview: StateFlow<Boolean> = _showLivePreview.asStateFlow()
 
@@ -652,7 +658,48 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putInt("keypad_btn_font_size_sp", sizeSp).apply()
     }
 
-    fun resetLayoutCustomization() {
+    fun setLockKeypadHeight(lock: Boolean) {
+        _lockKeypadHeight.value = lock
+        prefs.edit().putBoolean("lock_keypad_height", lock).apply()
+    }
+
+    fun saveCurrentAsUserDefault() {
+        prefs.edit()
+            .putInt("user_def_display_height_dp", _displayHeightDp.value)
+            .putInt("user_def_display_width_padding_dp", _displayWidthPaddingDp.value)
+            .putInt("user_def_display_corner_radius_dp", _displayCornerRadiusDp.value)
+            .putInt("user_def_display_main_font_size_sp", _displayMainFontSizeSp.value)
+            .putInt("user_def_display_preview_font_size_sp", _displayPreviewFontSizeSp.value)
+            .putFloat("user_def_keypad_height_scale", _keypadHeightScale.value)
+            .putInt("user_def_keypad_width_padding_dp", _keypadWidthPaddingDp.value)
+            .putInt("user_def_keypad_grid_spacing_dp", _keypadGridSpacingDp.value)
+            .putInt("user_def_keypad_btn_corner_radius_dp", _keypadBtnCornerRadiusDp.value)
+            .putInt("user_def_keypad_btn_font_size_sp", _keypadBtnFontSizeSp.value)
+            .putBoolean("user_def_lock_keypad_height", _lockKeypadHeight.value)
+            .putBoolean("has_user_custom_defaults", true)
+            .apply()
+        _hasUserCustomDefaults.value = true
+    }
+
+    fun resetToUserCustomDefault() {
+        if (prefs.getBoolean("has_user_custom_defaults", false)) {
+            setDisplayHeightDp(prefs.getInt("user_def_display_height_dp", 135))
+            setDisplayWidthPaddingDp(prefs.getInt("user_def_display_width_padding_dp", 12))
+            setDisplayCornerRadiusDp(prefs.getInt("user_def_display_corner_radius_dp", 28))
+            setDisplayMainFontSizeSp(prefs.getInt("user_def_display_main_font_size_sp", 34))
+            setDisplayPreviewFontSizeSp(prefs.getInt("user_def_display_preview_font_size_sp", 24))
+            setKeypadHeightScale(prefs.getFloat("user_def_keypad_height_scale", 1.0f))
+            setKeypadWidthPaddingDp(prefs.getInt("user_def_keypad_width_padding_dp", 6))
+            setKeypadGridSpacingDp(prefs.getInt("user_def_keypad_grid_spacing_dp", 6))
+            setKeypadBtnCornerRadiusDp(prefs.getInt("user_def_keypad_btn_corner_radius_dp", 18))
+            setKeypadBtnFontSizeSp(prefs.getInt("user_def_keypad_btn_font_size_sp", 20))
+            setLockKeypadHeight(prefs.getBoolean("user_def_lock_keypad_height", true))
+        } else {
+            resetToFactoryDefault()
+        }
+    }
+
+    fun resetToFactoryDefault() {
         setDisplayHeightDp(135)
         setDisplayWidthPaddingDp(12)
         setDisplayCornerRadiusDp(28)
@@ -663,6 +710,11 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         setKeypadGridSpacingDp(6)
         setKeypadBtnCornerRadiusDp(18)
         setKeypadBtnFontSizeSp(20)
+        setLockKeypadHeight(true)
+    }
+
+    fun resetLayoutCustomization() {
+        resetToFactoryDefault()
     }
 
     fun setShowLivePreview(show: Boolean) {

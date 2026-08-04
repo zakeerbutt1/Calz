@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.ui.components.LiquidGlassBottomBar
+import com.example.ui.components.NavigationTabItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CurrencyExchange
@@ -322,67 +324,14 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
         },
         bottomBar = {
             if (pillNavStyle) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                        .shadow(8.dp, RoundedCornerShape(24.dp))
-                        .clip(RoundedCornerShape(24.dp)),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                ) {
-                    NavigationBar(
-                        containerColor = Color.Transparent,
-                        tonalElevation = 0.dp,
-                        windowInsets = WindowInsets(0, 0, 0, 0),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(if (iconOnlyNav) 56.dp else 68.dp)
-                            .padding(horizontal = 2.dp)
-                    ) {
-                        currentNavItems.forEachIndexed { index, item ->
-                            val isSelected = selectedTab == index
-                            NavigationBarItem(
-                                selected = isSelected,
-                                onClick = { selectedTab = index },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = Color.Transparent
-                                ),
-                                icon = {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(indicatorWidth)
-                                            .height(indicatorHeight)
-                                            .background(
-                                                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                                                shape = indicatorShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = item.icon,
-                                            contentDescription = item.title,
-                                            tint = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                },
-                                label = if (!iconOnlyNav) {
-                                    {
-                                        Text(
-                                            text = item.title,
-                                            fontSize = 9.5.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                } else null,
-                                alwaysShowLabel = !iconOnlyNav,
-                                modifier = Modifier.testTag(item.tag)
-                            )
-                        }
-                    }
-                }
+                LiquidGlassBottomBar(
+                    items = currentNavItems.map { NavigationTabItem(title = it.title, icon = it.icon, tag = it.tag) },
+                    selectedIndex = selectedTab.coerceIn(0, currentNavItems.size - 1),
+                    onTabSelected = { selectedTab = it },
+                    iconOnly = iconOnlyNav,
+                    indicatorSize = navIndicatorSize,
+                    indicatorScale = navIndicatorScale
+                )
             } else {
                 NavigationBar {
                     currentNavItems.forEachIndexed { index, item ->
