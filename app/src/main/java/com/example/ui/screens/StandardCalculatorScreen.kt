@@ -67,6 +67,7 @@ import com.example.ui.components.CalcButton
 import com.example.ui.components.CalcButtonType
 import com.example.ui.components.CalculationGuideSheet
 import com.example.ui.components.DisplayPanel
+import com.example.ui.components.ThemeSelectionBottomSheet
 import com.example.ui.viewmodel.CalculatorViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +77,7 @@ fun StandardCalculatorScreen(
 ) {
     var isScientificExpanded by remember { mutableStateOf(false) }
     var showCustomizeSheet by remember { mutableStateOf(false) }
+    var showThemeStudioSheet by remember { mutableStateOf(false) }
     var showGuideSheet by remember { mutableStateOf(false) }
     var selectedHistoryItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
 
@@ -168,8 +170,8 @@ fun StandardCalculatorScreen(
                             IconButton(onClick = { showGuideSheet = true }) {
                                 Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Guide", tint = MaterialTheme.colorScheme.primary)
                             }
-                            IconButton(onClick = { showCustomizeSheet = true }) {
-                                Icon(Icons.Default.Palette, contentDescription = "Customize UI", tint = MaterialTheme.colorScheme.primary)
+                            IconButton(onClick = { showThemeStudioSheet = true }) {
+                                Icon(Icons.Default.Palette, contentDescription = "Expressive Theme Studio", tint = MaterialTheme.colorScheme.primary)
                             }
                             IconButton(onClick = { viewModel.onDeleteChar() }) {
                                 Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.error)
@@ -425,12 +427,12 @@ fun StandardCalculatorScreen(
                         }
 
                         IconButton(
-                            onClick = { showCustomizeSheet = true },
+                            onClick = { showThemeStudioSheet = true },
                             modifier = Modifier.testTag("quick_customize_btn")
                         ) {
                             Icon(
                                 Icons.Default.Palette,
-                                contentDescription = "Customize UI",
+                                contentDescription = "Expressive Theme Studio",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -920,15 +922,27 @@ fun StandardCalculatorScreen(
                 HorizontalDivider()
 
                 // Color Themes
-                Text("App Theme Presets", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Expressive Theme Studio", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = { showThemeStudioSheet = true }) {
+                        Text("Browse Cards")
+                    }
+                }
                 val themes = listOf(
-                    "MATERIAL_YOU" to "Material You",
-                    "LIQUID_GLASS" to "💧 Liquid Glass",
-                    "OLED_BLACK" to "🌑 Pitch Black OLED",
-                    "NEON_CYBERPUNK" to "⚡ Neon Cyberpunk",
-                    "WARM_SUNSET" to "🌅 Warm Sunset",
-                    "DARK" to "🌙 Dark Mode",
-                    "LIGHT" to "☀️ Light Mode"
+                    "MATERIAL_YOU" to "Expressive Material You",
+                    "LIQUID_GLASS" to "💧 Liquid Glassmorphism",
+                    "NEON_CYBERPUNK" to "⚡ OLED Cyberpunk Neon",
+                    "NEUMORPHIC" to "🔘 Neumorphic Soft UI",
+                    "MINIMALIST_MONO" to "🏁 Minimalist Monochromatic",
+                    "RETRO_80S" to "📟 Retro 80s Digital LED",
+                    "SOFT_PASTEL" to "🎨 Soft Pastel Card Layout",
+                    "SKEUOMORPHIC" to "🎛️ Skeuomorphic Tactile Analog",
+                    "COMPACT_WIDGET" to "📱 Compact Floating Widget",
+                    "DUAL_TONE" to "🌓 Modern Dual-Tone Accent"
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -952,6 +966,16 @@ fun StandardCalculatorScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+
+    if (showThemeStudioSheet) {
+        ThemeSelectionBottomSheet(
+            selectedThemeId = themePreset,
+            onSelectTheme = { themeId ->
+                viewModel.setThemePreset(themeId)
+            },
+            onDismissRequest = { showThemeStudioSheet = false }
+        )
     }
 
     if (showGuideSheet) {

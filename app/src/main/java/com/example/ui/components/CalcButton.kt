@@ -1,15 +1,25 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -17,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.CalculatorTheme
 
 enum class CalcButtonType {
     NUMBER,
@@ -31,18 +42,32 @@ fun CalcButton(
     text: String,
     type: CalcButtonType,
     modifier: Modifier = Modifier,
+    testTag: String = "",
     isCompact: Boolean = false,
-    btnShape: String = "ROUNDED",
-    testTag: String = "calc_btn_$text",
     customCornerRadiusDp: Int? = null,
     customFontSizeSp: Int? = null,
+    btnShape: String? = null,
     onClick: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val activeTheme = CalculatorTheme.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
+    // Tactile M3 Expressive press spring scaling
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.91f else 1.0f,
+        animationSpec = spring(
+            stiffness = Spring.StiffnessMedium,
+            dampingRatio = Spring.DampingRatioLowBouncy
+        ),
+        label = "calc_button_press_scale"
+    )
+
+    // Vibrant Material 3 Expressive Color Mappings
     val containerColor = when (type) {
         CalcButtonType.NUMBER -> MaterialTheme.colorScheme.surfaceContainerHigh
-        CalcButtonType.OPERATOR -> MaterialTheme.colorScheme.secondaryContainer
+        CalcButtonType.OPERATOR -> MaterialTheme.colorScheme.primaryContainer
         CalcButtonType.SCIENTIFIC -> MaterialTheme.colorScheme.tertiaryContainer
         CalcButtonType.ACTION -> MaterialTheme.colorScheme.errorContainer
         CalcButtonType.EQUALS -> MaterialTheme.colorScheme.primary
@@ -50,28 +75,75 @@ fun CalcButton(
 
     val contentColor = when (type) {
         CalcButtonType.NUMBER -> MaterialTheme.colorScheme.onSurface
-        CalcButtonType.OPERATOR -> MaterialTheme.colorScheme.onSecondaryContainer
+        CalcButtonType.OPERATOR -> MaterialTheme.colorScheme.onPrimaryContainer
         CalcButtonType.SCIENTIFIC -> MaterialTheme.colorScheme.onTertiaryContainer
         CalcButtonType.ACTION -> MaterialTheme.colorScheme.onErrorContainer
         CalcButtonType.EQUALS -> MaterialTheme.colorScheme.onPrimary
     }
 
-    val cornerRadius = if (customCornerRadiusDp != null && customCornerRadiusDp >= 0) {
-        customCornerRadiusDp.dp
-    } else {
-        when (btnShape) {
-            "EXTRA_ROUNDED" -> if (isCompact) 18.dp else 28.dp
-            "SQUARE" -> 6.dp
-            "PILL" -> 50.dp
-            else -> if (isCompact) 12.dp else 20.dp
-        }
+    // Border & Bevel Styling
+    val borderStroke = when {
+        activeTheme.hasNeumorphicStyle -> BorderStroke(
+            1.2.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        )
+        activeTheme.hasGlassmorphism -> BorderStroke(
+            1.dp,
+            if (type == CalcButtonType.EQUALS) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        )
+        type == CalcButtonType.EQUALS -> BorderStroke(
+            1.2.dp,
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+        )
+        type == CalcButtonType.OPERATOR -> BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        )
+        type == CalcButtonType.ACTION -> BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
+        )
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
     }
+
+    // Shape customization based on active theme or override
+    val shapeStyle = btnShape ?: activeTheme.buttonShapeStyle
+    val shape = when {
+        shapeStyle == "PILL" || shapeStyle == "CIRCLE" -> CircleShape
+        shapeStyle == "SQUARE" -> RoundedCornerShape(8.dp)
+        shapeStyle == "BEVELED" -> RoundedCornerShape(14.dp)
+        shapeStyle == "NEUMORPHIC" -> RoundedCornerShape(20.dp)
+        customCornerRadiusDp != null && customCornerRadiusDp >= 0 -> RoundedCornerShape(customCornerRadiusDp.dp)
+        else -> RoundedCornerShape(activeTheme.keypadBtnCornerRadiusDp.dp)
+    }
+
+    // Font Sizing
     val fontSize = if (customFontSizeSp != null && customFontSizeSp > 0) {
         customFontSizeSp.sp
     } else if (isCompact) {
-        if (text.length > 3) 13.sp else 17.sp
+        if (text.length > 3) 12.sp else 16.sp
     } else {
-        if (text.length > 3) 15.sp else 20.sp
+        if (text.length > 3) 15.sp else 21.sp
+    }
+
+    // Dynamic Elevation
+    val defaultElevation = when {
+        type == CalcButtonType.EQUALS -> 6.dp
+        activeTheme.hasNeumorphicStyle -> 4.dp
+        activeTheme.hasGlassmorphism -> 1.dp
+        else -> 2.dp
+    }
+
+    val elevation = ButtonDefaults.buttonElevation(
+        defaultElevation = defaultElevation,
+        pressedElevation = 0.dp
+    )
+
+    val shadowModifier = if (activeTheme.hasNeumorphicStyle && !isPressed) {
+        Modifier.shadow(elevation = 4.dp, shape = shape, clip = false)
+    } else {
+        Modifier
     }
 
     Button(
@@ -79,21 +151,29 @@ fun CalcButton(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
+        interactionSource = interactionSource,
         modifier = modifier
             .fillMaxSize()
+            .scale(pressScale)
+            .then(shadowModifier)
             .testTag(testTag),
-        shape = RoundedCornerShape(cornerRadius),
+        shape = shape,
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        elevation = elevation,
+        border = borderStroke,
         contentPadding = PaddingValues(0.dp)
     ) {
         Text(
             text = text,
             fontSize = fontSize,
-            fontWeight = if (type == CalcButtonType.EQUALS || type == CalcButtonType.ACTION) FontWeight.Bold else FontWeight.Medium
+            fontWeight = when (type) {
+                CalcButtonType.EQUALS, CalcButtonType.OPERATOR -> FontWeight.Bold
+                CalcButtonType.ACTION -> FontWeight.SemiBold
+                else -> FontWeight.Medium
+            }
         )
     }
 }

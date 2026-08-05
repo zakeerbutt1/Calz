@@ -1,12 +1,8 @@
 package com.example.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,8 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,11 +34,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -60,85 +59,115 @@ fun LiquidGlassBottomBar(
     modifier: Modifier = Modifier,
     iconOnly: Boolean = false,
     indicatorSize: String = "STANDARD",
-    indicatorScale: Float = 1.0f
+    indicatorScale: Float = 1.0f,
+    navBarStyle: String = "LIQUID_GLASS",
+    blurOpacity: Float = 0.85f,
+    animSpeed: String = "BOUNCY"
 ) {
     if (items.isEmpty()) return
 
-    val barHeight = if (iconOnly) 60.dp else 70.dp
-    val outerShape = RoundedCornerShape(32.dp)
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+
+    val barHeight = when {
+        iconOnly -> 58.dp
+        navBarStyle == "MINIMAL_BUBBLE" -> 64.dp
+        else -> 70.dp
+    }
+
+    val outerShape = when (navBarStyle) {
+        "MINIMAL_BUBBLE" -> CircleShape
+        "M3_EXPRESSIVE_DOCK" -> RoundedCornerShape(24.dp)
+        "M3_STANDARD" -> RoundedCornerShape(16.dp)
+        else -> RoundedCornerShape(32.dp) // LIQUID_GLASS
+    }
+
+    val springSpec = when (animSpeed) {
+        "SMOOTH" -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy)
+        "FAST" -> spring<Float>(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioNoBouncy)
+        "SNAPPY" -> spring<Float>(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioLowBouncy)
+        else -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioMediumBouncy) // BOUNCY
+    }
+
+    val containerAlpha = blurOpacity.coerceIn(0.2f, 1.0f)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = if (navBarStyle == "MINIMAL_BUBBLE") 20.dp else 12.dp, vertical = 6.dp)
             .height(barHeight)
             .clip(outerShape),
         shape = outerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = containerAlpha),
         border = BorderStroke(
             1.2.dp,
             Brush.verticalGradient(
                 colors = listOf(
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f),
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                 )
             )
         ),
-        shadowElevation = 12.dp
+        shadowElevation = 10.dp
     ) {
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(4.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(4.dp)
         ) {
             val totalWidth = maxWidth
             val itemCount = items.size
             val tabWidth = totalWidth / itemCount
 
-            // Calculate indicator width and height based on user settings
+            // Indicator dimensions calculation
             val rawIndicatorWidth = when (indicatorSize) {
-                "COMPACT" -> (tabWidth * 0.55f * indicatorScale)
-                "WIDE" -> (tabWidth * 0.90f * indicatorScale)
+                "COMPACT" -> (tabWidth * 0.52f * indicatorScale)
+                "WIDE" -> (tabWidth * 0.92f * indicatorScale)
                 "CIRCLE" -> 44.dp * indicatorScale
-                else -> (tabWidth * 0.75f * indicatorScale)
+                else -> (tabWidth * 0.76f * indicatorScale)
             }
             val indicatorWidth = rawIndicatorWidth.coerceAtMost(tabWidth - 4.dp)
-
-            val indicatorHeight = if (iconOnly) 44.dp else (if (indicatorSize == "CIRCLE") 44.dp else 52.dp)
+            val indicatorHeight = if (iconOnly) 42.dp else (if (indicatorSize == "CIRCLE") 44.dp else 52.dp)
             val indicatorCorner = if (indicatorSize == "CIRCLE") CircleShape else RoundedCornerShape(22.dp)
 
-            // Animated horizontal position for liquid glass sliding indicator
-            val targetOffsetX = (tabWidth * selectedIndex) + ((tabWidth - indicatorWidth) / 2)
-            val animatedOffsetX by animateDpAsState(
-                targetValue = targetOffsetX,
-                animationSpec = spring(
-                    stiffness = Spring.StiffnessLow,
-                    dampingRatio = Spring.DampingRatioMediumBouncy
-                ),
-                label = "liquid_glass_indicator_offset"
+            val indicatorWidthPx = with(density) { indicatorWidth.toPx() }
+            val tabWidthPx = with(density) { tabWidth.toPx() }
+
+            // Target X position in Px for smooth GPU translationX
+            val targetOffsetPx = (tabWidthPx * selectedIndex) + ((tabWidthPx - indicatorWidthPx) / 2f)
+
+            val animatedOffsetPx by animateFloatAsState(
+                targetValue = targetOffsetPx,
+                animationSpec = springSpec,
+                label = "nav_indicator_offset_px"
             )
 
-            // Liquid Glass Selection Background Pill
+            // GPU-Accelerated Hardware Layer Sliding Indicator (Zero Recomposition Lag)
             Box(
                 modifier = Modifier
-                    .offset(x = animatedOffsetX, y = (barHeight - 8.dp - indicatorHeight) / 2)
                     .width(indicatorWidth)
                     .height(indicatorHeight)
+                    .align(Alignment.CenterStart)
+                    .graphicsLayer {
+                        translationX = animatedOffsetPx
+                    }
                     .clip(indicatorCorner)
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f),
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.70f)
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f)
                             )
                         )
-                    )
-                    .background(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     )
             )
 
             // Tabs Row
             Row(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEachIndexed { index, item ->
@@ -147,7 +176,10 @@ fun LiquidGlassBottomBar(
 
                     val iconScale by animateFloatAsState(
                         targetValue = if (isSelected) 1.18f else 1.0f,
-                        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy),
+                        animationSpec = spring(
+                            stiffness = Spring.StiffnessMedium,
+                            dampingRatio = Spring.DampingRatioMediumBouncy
+                        ),
                         label = "tab_icon_scale"
                     )
 
@@ -159,7 +191,10 @@ fun LiquidGlassBottomBar(
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = null
-                            ) { onTabSelected(index) }
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTabSelected(index)
+                            }
                             .testTag(item.tag),
                         contentAlignment = Alignment.Center
                     ) {
@@ -174,7 +209,7 @@ fun LiquidGlassBottomBar(
                                 tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            if (!iconOnly) {
+                            if (!iconOnly && navBarStyle != "MINIMAL_BUBBLE") {
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = item.title,
@@ -183,6 +218,14 @@ fun LiquidGlassBottomBar(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else if (isSelected && navBarStyle == "MINIMAL_BUBBLE") {
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(4.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary)
                                 )
                             }
                         }

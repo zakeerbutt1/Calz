@@ -102,6 +102,10 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
     val hapticFeedbackEnabled by viewModel.hapticFeedbackEnabled.collectAsStateWithLifecycle()
     val tabOrder by viewModel.tabOrder.collectAsStateWithLifecycle()
     val pillNavStyle by viewModel.pillNavStyle.collectAsStateWithLifecycle()
+    val showBottomBar by viewModel.showBottomBar.collectAsStateWithLifecycle()
+    val navBarStyle by viewModel.navBarStyle.collectAsStateWithLifecycle()
+    val navBarBlurOpacity by viewModel.navBarBlurOpacity.collectAsStateWithLifecycle()
+    val navAnimationSpeed by viewModel.navAnimationSpeed.collectAsStateWithLifecycle()
     val iconOnlyNav by viewModel.iconOnlyNav.collectAsStateWithLifecycle()
     val navIndicatorSize by viewModel.navIndicatorSize.collectAsStateWithLifecycle()
     val navIndicatorScale by viewModel.navIndicatorScale.collectAsStateWithLifecycle()
@@ -524,125 +528,179 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
-                        // Tab Sections option item
-                        SettingsItemRow(
-                            icon = Icons.Default.Reorder,
-                            title = "Tab Sections",
-                            subtitle = "Choose which tabs are visible, and drag to reorder them in the navigation bar",
-                            showChevron = true
-                        ) {
-                            activeSubPage = SettingsSubPage.TAB_SECTIONS
-                        }
-
-                        HorizontalDivider()
-
-                        // Navigation Style Options Header
-                        Text("Navigation Style", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-
-                        // Pill Style Navigation Switch
+                        // Enable Bottom Navigation Bar Toggle
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Pill Style Navigation", fontWeight = FontWeight.Bold)
+                                Text("Enable Bottom Navigation Bar", fontWeight = FontWeight.Bold)
                                 Text(
-                                    "Show a floating liquid glass-style navigation bar instead of standard bottom bar",
+                                    "Show or hide the bottom navigation bar completely. When hidden, navigate via top screen menu.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(
-                                checked = pillNavStyle,
-                                onCheckedChange = { viewModel.setPillNavStyle(it) },
-                                modifier = Modifier.testTag("pill_nav_switch")
+                                checked = showBottomBar,
+                                onCheckedChange = { viewModel.setShowBottomBar(it) },
+                                modifier = Modifier.testTag("enable_bottom_bar_switch")
                             )
                         }
 
-                        HorizontalDivider()
+                        if (showBottomBar) {
+                            HorizontalDivider()
 
-                        // Icon-Only Bottom Bar Switch
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Icon-Only Bottom Bar", fontWeight = FontWeight.Bold)
-                                Text(
-                                    "Removes text labels from navigation bar items",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = iconOnlyNav,
-                                onCheckedChange = { viewModel.setIconOnlyNav(it) },
-                                modifier = Modifier.testTag("icon_only_nav_switch")
-                            )
-                        }
-
-                        HorizontalDivider()
-
-                        // Selection Indicator Size
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Selection Indicator Size", fontWeight = FontWeight.Bold)
-                            Text(
-                                "Customize active tab highlight size and shape",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            // Tab Sections option item
+                            SettingsItemRow(
+                                icon = Icons.Default.Reorder,
+                                title = "Tab Sections & Order",
+                                subtitle = "Choose visible tabs and drag/reorder items",
+                                showChevron = true
                             ) {
-                                listOf(
-                                    "SMALL" to "Compact",
-                                    "STANDARD" to "Standard",
-                                    "LARGE" to "Wide",
-                                    "CIRCLE" to "Circle"
-                                ).forEach { (sizeKey, label) ->
-                                    FilterChip(
-                                        selected = navIndicatorSize == sizeKey,
-                                        onClick = { viewModel.setNavIndicatorSize(sizeKey) },
-                                        label = { Text(label, fontSize = 11.sp) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .testTag("indicator_size_$sizeKey")
+                                activeSubPage = SettingsSubPage.TAB_SECTIONS
+                            }
+
+                            HorizontalDivider()
+
+                            // Expressive Navigation Design Style
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Expressive Navigation Style", fontWeight = FontWeight.Bold)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val styles = listOf(
+                                        "LIQUID_GLASS" to "💧 Liquid Glass",
+                                        "M3_EXPRESSIVE_DOCK" to "⚡ M3 Dock",
+                                        "MINIMAL_BUBBLE" to "🫧 Bubble",
+                                        "M3_STANDARD" to "📱 Classic M3"
                                     )
+                                    styles.forEach { (key, label) ->
+                                        FilterChip(
+                                            selected = navBarStyle == key,
+                                            onClick = { viewModel.setNavBarStyle(key) },
+                                            label = { Text(label, fontSize = 11.sp) },
+                                            modifier = Modifier.testTag("nav_style_$key")
+                                        )
+                                    }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                            HorizontalDivider()
 
-                            // Manual Scale Slider with percentage label matching design
+                            // Animation Physics Speed
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Animation Physics & Smoothness", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "GPU-accelerated sliding spring curves",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val physics = listOf(
+                                        "BOUNCY" to "🔮 Bouncy",
+                                        "SMOOTH" to "🌊 Smooth Glide",
+                                        "FAST" to "⚡ Fast Physics",
+                                        "SNAPPY" to "🎯 Snappy"
+                                    )
+                                    physics.forEach { (key, label) ->
+                                        FilterChip(
+                                            selected = navAnimationSpeed == key,
+                                            onClick = { viewModel.setNavAnimationSpeed(key) },
+                                            label = { Text(label, fontSize = 11.sp) },
+                                            modifier = Modifier.testTag("anim_speed_$key")
+                                        )
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider()
+
+                            // Glass Opacity Slider
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Glass Blur Surface Opacity", fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "${(navBarBlurOpacity * 100).roundToInt()}%",
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Slider(
+                                    value = navBarBlurOpacity,
+                                    onValueChange = { viewModel.setNavBarBlurOpacity(it) },
+                                    valueRange = 0.2f..1.0f,
+                                    modifier = Modifier.testTag("nav_blur_opacity_slider")
+                                )
+                            }
+
+                            HorizontalDivider()
+
+                            // Icon-Only Bottom Bar Switch
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "Fine-tune Scale / Size",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = "${(navIndicatorScale * 100).roundToInt()}%",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Icon-Only Navigation", fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Hide text labels for a minimalist look",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = iconOnlyNav,
+                                    onCheckedChange = { viewModel.setIconOnlyNav(it) },
+                                    modifier = Modifier.testTag("icon_only_nav_switch")
                                 )
                             }
 
-                            Slider(
-                                value = navIndicatorScale,
-                                onValueChange = { viewModel.setNavIndicatorScale(it) },
-                                valueRange = 0.4f..1.6f,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("indicator_scale_slider")
-                            )
+                            HorizontalDivider()
+
+                            // Selection Indicator Size
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Active Indicator Size & Scale", fontWeight = FontWeight.Bold)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    listOf(
+                                        "SMALL" to "Compact",
+                                        "STANDARD" to "Standard",
+                                        "LARGE" to "Wide",
+                                        "CIRCLE" to "Circle"
+                                    ).forEach { (sizeKey, label) ->
+                                        FilterChip(
+                                            selected = navIndicatorSize == sizeKey,
+                                            onClick = { viewModel.setNavIndicatorSize(sizeKey) },
+                                            label = { Text(label, fontSize = 11.sp) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("indicator_size_$sizeKey")
+                                        )
+                                    }
+                                }
+
+                                Slider(
+                                    value = navIndicatorScale,
+                                    onValueChange = { viewModel.setNavIndicatorScale(it) },
+                                    valueRange = 0.4f..1.6f,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("indicator_scale_slider")
+                                )
+                            }
                         }
                     }
                 }

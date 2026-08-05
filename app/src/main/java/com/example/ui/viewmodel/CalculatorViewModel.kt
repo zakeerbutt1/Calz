@@ -117,8 +117,20 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _tabOrder = MutableStateFlow(getSavedTabOrder())
     val tabOrder: StateFlow<List<String>> = _tabOrder.asStateFlow()
 
+    private val _showBottomBar = MutableStateFlow(prefs.getBoolean("show_bottom_bar", true))
+    val showBottomBar: StateFlow<Boolean> = _showBottomBar.asStateFlow()
+
     private val _pillNavStyle = MutableStateFlow(prefs.getBoolean("pill_nav_style", true))
     val pillNavStyle: StateFlow<Boolean> = _pillNavStyle.asStateFlow()
+
+    private val _navBarStyle = MutableStateFlow(prefs.getString("nav_bar_style", "LIQUID_GLASS") ?: "LIQUID_GLASS")
+    val navBarStyle: StateFlow<String> = _navBarStyle.asStateFlow()
+
+    private val _navBarBlurOpacity = MutableStateFlow(prefs.getFloat("nav_bar_blur_opacity", 0.85f))
+    val navBarBlurOpacity: StateFlow<Float> = _navBarBlurOpacity.asStateFlow()
+
+    private val _navAnimationSpeed = MutableStateFlow(prefs.getString("nav_anim_speed", "BOUNCY") ?: "BOUNCY")
+    val navAnimationSpeed: StateFlow<String> = _navAnimationSpeed.asStateFlow()
 
     private val _iconOnlyNav = MutableStateFlow(prefs.getBoolean("icon_only_nav", false))
     val iconOnlyNav: StateFlow<Boolean> = _iconOnlyNav.asStateFlow()
@@ -732,9 +744,29 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putBoolean("haptic_feedback", enabled).apply()
     }
 
+    fun setShowBottomBar(enabled: Boolean) {
+        _showBottomBar.value = enabled
+        prefs.edit().putBoolean("show_bottom_bar", enabled).apply()
+    }
+
     fun setPillNavStyle(enabled: Boolean) {
         _pillNavStyle.value = enabled
         prefs.edit().putBoolean("pill_nav_style", enabled).apply()
+    }
+
+    fun setNavBarStyle(style: String) {
+        _navBarStyle.value = style
+        prefs.edit().putString("nav_bar_style", style).apply()
+    }
+
+    fun setNavBarBlurOpacity(opacity: Float) {
+        _navBarBlurOpacity.value = opacity
+        prefs.edit().putFloat("nav_bar_blur_opacity", opacity).apply()
+    }
+
+    fun setNavAnimationSpeed(speed: String) {
+        _navAnimationSpeed.value = speed
+        prefs.edit().putString("nav_anim_speed", speed).apply()
     }
 
     fun setIconOnlyNav(enabled: Boolean) {
