@@ -89,8 +89,12 @@ fun CalcButton(
         )
         activeTheme.hasGlassmorphism -> BorderStroke(
             1.dp,
-            if (type == CalcButtonType.EQUALS) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                colors = listOf(
+                    if (isPressed) Color.White.copy(alpha = 0.70f) else Color.White.copy(alpha = 0.45f),
+                    Color.White.copy(alpha = 0.08f)
+                )
+            )
         )
         type == CalcButtonType.EQUALS -> BorderStroke(
             1.2.dp,
@@ -113,7 +117,7 @@ fun CalcButton(
         shapeStyle == "PILL" || shapeStyle == "CIRCLE" -> CircleShape
         shapeStyle == "SQUARE" -> RoundedCornerShape(8.dp)
         shapeStyle == "BEVELED" -> RoundedCornerShape(14.dp)
-        shapeStyle == "NEUMORPHIC" -> RoundedCornerShape(20.dp)
+        shapeStyle == "NEUMORPHIC" || activeTheme.hasGlassmorphism -> RoundedCornerShape(20.dp)
         customCornerRadiusDp != null && customCornerRadiusDp >= 0 -> RoundedCornerShape(customCornerRadiusDp.dp)
         else -> RoundedCornerShape(activeTheme.keypadBtnCornerRadiusDp.dp)
     }

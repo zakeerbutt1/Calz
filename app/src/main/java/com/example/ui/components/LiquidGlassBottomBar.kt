@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,6 +92,18 @@ fun LiquidGlassBottomBar(
 
     val containerAlpha = blurOpacity.coerceIn(0.2f, 1.0f)
 
+    val blurModifier = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        Modifier.graphicsLayer {
+            renderEffect = android.graphics.RenderEffect.createBlurEffect(
+                25f,
+                25f,
+                android.graphics.Shader.TileMode.CLAMP
+            ).asComposeRenderEffect()
+        }
+    } else {
+        Modifier
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -103,8 +116,8 @@ fun LiquidGlassBottomBar(
             1.2.dp,
             Brush.verticalGradient(
                 colors = listOf(
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f),
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                    Color.White.copy(alpha = 0.45f),
+                    Color.White.copy(alpha = 0.08f)
                 )
             )
         ),

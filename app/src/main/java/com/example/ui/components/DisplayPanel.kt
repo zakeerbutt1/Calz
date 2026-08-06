@@ -2,8 +2,13 @@ package com.example.ui.components
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -20,6 +25,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Functions
@@ -31,18 +41,31 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,6 +78,9 @@ fun DisplayPanel(
     isDegreeMode: Boolean,
     memoryValue: Double,
     onToggleDegree: () -> Unit,
+    textFieldValue: TextFieldValue? = null,
+    onExpressionValueChange: ((TextFieldValue) -> Unit)? = null,
+    onCalculate: (() -> Unit)? = null,
     showLivePreview: Boolean = true,
     displayFontSize: String = "NORMAL",
     displayAlign: String = "RIGHT",
@@ -71,6 +97,10 @@ fun DisplayPanel(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+
+    val currentTfv = textFieldValue ?: remember(expression) {
+        TextFieldValue(text = expression, selection = TextRange(expression.length))
+    }
 
     val mainTextSize = if (customMainFontSizeSp > 0) {
         customMainFontSizeSp.sp
@@ -130,7 +160,15 @@ fun DisplayPanel(
 
     val borderStroke = when {
         activeTheme.hasRetroGlow -> BorderStroke(1.5.dp, Color(0xFF39FF14).copy(alpha = 0.4f))
-        activeTheme.hasGlassmorphism -> BorderStroke(1.2.dp, Color.White.copy(alpha = 0.35f))
+        activeTheme.hasGlassmorphism -> BorderStroke(
+            1.2.dp,
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.5f),
+                    Color.White.copy(alpha = 0.08f)
+                )
+            )
+        )
         else -> BorderStroke(
             1.2.dp,
             Brush.verticalGradient(
@@ -232,32 +270,99 @@ fun DisplayPanel(
                     }
                 }
 
-                // Expression Display with M3 AnimatedContent Transition
-                val targetExpression = if (expression.isBlank()) "0" else expression
-                AnimatedContent(
-                    targetState = targetExpression,
-                    transitionSpec = {
-                        (slideInVertically { height -> height / 2 } + fadeIn()) togetherWith
-                                (slideOutVertically { height -> -height / 2 } + fadeOut())
-                    },
-                    label = "expression_animation"
-                ) { animatedExpr ->
-                    Text(
-                        text = animatedExpr,
-                        fontSize = mainTextSize,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = FontFamily.Monospace,
-                        color = mainTextColor,
-                        textAlign = textAlignment,
-                        maxLines = 1,
+                // Editable Expression Display with direct cursor placement, selection toolbar, and soft keyboard suppressed
+                val textSelectionColors = TextSelectionColors(
+                    handleColor = if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary,
+                    backgroundColor = (if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary).copy(alpha = 0.35f)
+                )
+
+                var numberPulseTrigger by remember { mutableStateOf(false) }
+                LaunchedEffect(currentTfv.text) {
+                    if (currentTfv.text.isNotEmpty()) {
+                        numberPulseTrigger = true
+                        kotlinx.coroutines.delay(100)
+                        numberPulseTrigger = false
+                    }
+                }
+
+                val numberEntryScale by animateFloatAsState(
+                    targetValue = if (numberPulseTrigger) 1.05f else 1.0f,
+                    animationSpec = spring(
+                        stiffness = Spring.StiffnessMedium,
+                        dampingRatio = Spring.DampingRatioMediumBouncy
+                    ),
+                    label = "number_entry_scale"
+                )
+
+                CompositionLocalProvider(LocalTextSelectionColors provides textSelectionColors) {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(scrollState)
-                            .testTag("expression_text")
-                    )
+                            .graphicsLayer {
+                                scaleX = numberEntryScale
+                                scaleY = numberEntryScale
+                            }
+                            .testTag("expression_field_container"),
+                        contentAlignment = when (displayAlign) {
+                            "LEFT" -> Alignment.CenterStart
+                            "CENTER" -> Alignment.Center
+                            else -> Alignment.CenterEnd
+                        }
+                    ) {
+                        BasicTextField(
+                            value = currentTfv,
+                            onValueChange = { newTfv ->
+                                onExpressionValueChange?.invoke(newTfv)
+                            },
+                            readOnly = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("expression_text"),
+                            textStyle = TextStyle(
+                                fontSize = mainTextSize,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = FontFamily.Monospace,
+                                color = mainTextColor,
+                                textAlign = textAlignment
+                            ),
+                            singleLine = true,
+                            cursorBrush = SolidColor(if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { onCalculate?.invoke() }
+                            ),
+                            decorationBox = { innerTextField ->
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = when (displayAlign) {
+                                        "LEFT" -> Alignment.CenterStart
+                                        "CENTER" -> Alignment.Center
+                                        else -> Alignment.CenterEnd
+                                    }
+                                ) {
+                                    if (currentTfv.text.isEmpty()) {
+                                        Text(
+                                            text = "0",
+                                            fontSize = mainTextSize,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = mainTextColor.copy(alpha = 0.4f),
+                                            textAlign = textAlignment,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            }
+                        )
+                    }
                 }
 
-                // Result Preview (Tap to copy) with AnimatedContent Transition
+                // Result Preview (Tap to copy) with Spring Scale & Slide Number Animation
                 if (showLivePreview) {
                     val displayResult = if (previewResult == expression) "" else previewResult
                     Row(
@@ -282,8 +387,14 @@ fun DisplayPanel(
                         AnimatedContent(
                             targetState = displayResult,
                             transitionSpec = {
-                                (slideInVertically { height -> height / 2 } + fadeIn()) togetherWith
-                                        (slideOutVertically { height -> -height / 2 } + fadeOut())
+                                (scaleIn(
+                                    initialScale = 0.8f,
+                                    animationSpec = spring(
+                                        stiffness = Spring.StiffnessMedium,
+                                        dampingRatio = Spring.DampingRatioMediumBouncy
+                                    )
+                                ) + slideInVertically { height -> height / 2 } + fadeIn()) togetherWith
+                                        (scaleOut(targetScale = 1.1f) + slideOutVertically { height -> -height / 2 } + fadeOut())
                             },
                             label = "preview_result_animation"
                         ) { animatedResult ->

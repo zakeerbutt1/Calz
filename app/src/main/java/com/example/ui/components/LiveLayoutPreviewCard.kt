@@ -155,10 +155,11 @@ fun LiveLayoutPreviewCard(
                                 else -> MaterialTheme.colorScheme.onSurface
                             }
 
+                            val scaleRatio = (if (keypadHeightScale in 30f..70f) keypadHeightScale else 52f) / 50f
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height((34 * keypadHeightScale).dp)
+                                    .height((34 * scaleRatio).dp)
                                     .clip(RoundedCornerShape(miniBtnCorner))
                                     .background(btnBg),
                                 contentAlignment = Alignment.Center

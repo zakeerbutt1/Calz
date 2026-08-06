@@ -414,17 +414,24 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
 
                         HorizontalDivider()
 
-                        // Keypad Height Scale Slider
+                        // Keypad Height Coverage Slider (30% to 70%)
+                        val keypadHeightPercent = if (keypadHeightScale in 30f..70f) keypadHeightScale else 52f
                         Column {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Keypad Height Proportion", fontSize = 14.sp)
-                                Text(String.format("%.1fx", keypadHeightScale), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Keypad Height Coverage", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${kotlin.math.round(keypadHeightPercent).toInt()}%", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
                             }
+                            Text("Adjust keypad screen height from 30% (compact) up to 70% (large)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Slider(
-                                value = keypadHeightScale,
+                                value = keypadHeightPercent,
                                 onValueChange = { viewModel.setKeypadHeightScale(it) },
-                                valueRange = 0.6f..1.6f,
-                                steps = 9
+                                valueRange = 30f..70f,
+                                steps = 39,
+                                modifier = Modifier.testTag("keypad_height_slider")
                             )
                         }
 

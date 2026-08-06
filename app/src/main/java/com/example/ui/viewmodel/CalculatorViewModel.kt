@@ -19,6 +19,8 @@ import com.example.util.MatrixUtils
 import com.example.util.UnitCategory
 import com.example.util.UnitConverter
 import com.example.util.UnitItem
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -82,7 +84,17 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _displayPreviewFontSizeSp = MutableStateFlow(prefs.getInt("display_preview_font_size_sp", 24))
     val displayPreviewFontSizeSp: StateFlow<Int> = _displayPreviewFontSizeSp.asStateFlow()
 
-    private val _keypadHeightScale = MutableStateFlow(prefs.getFloat("keypad_height_scale", 1.0f))
+    private fun getInitialKeypadHeightPercent(): Float {
+        val raw = prefs.getFloat("keypad_height_scale", 52f)
+        return when {
+            raw in 30f..70f -> raw
+            raw in 0.3f..0.7f -> raw * 100f
+            raw in 0.6f..1.6f -> 30f + (raw - 0.6f) * (40f / 1.0f)
+            else -> 52f
+        }.coerceIn(30f, 70f)
+    }
+
+    private val _keypadHeightScale = MutableStateFlow(getInitialKeypadHeightPercent())
     val keypadHeightScale: StateFlow<Float> = _keypadHeightScale.asStateFlow()
 
     private val _keypadWidthPaddingDp = MutableStateFlow(prefs.getInt("keypad_width_padding_dp", 6))
@@ -158,6 +170,9 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     // --- STANDARD / SCIENTIFIC CALCULATOR STATE ---
     private val _expression = MutableStateFlow("")
     val expression: StateFlow<String> = _expression.asStateFlow()
+
+    private val _textFieldValue = MutableStateFlow(TextFieldValue(text = "", selection = TextRange.Zero))
+    val textFieldValue: StateFlow<TextFieldValue> = _textFieldValue.asStateFlow()
 
     private val _previewResult = MutableStateFlow("0")
     val previewResult: StateFlow<String> = _previewResult.asStateFlow()
@@ -273,36 +288,81 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // --- CALCULATOR ACTIONS ---
+    fun onExpressionValueChange(newValue: TextFieldValue) {
+        _textFieldValue.value = newValue
+        _expression.value = newValue.text
+        updatePreview()
+    }
+
     fun setExpression(expr: String) {
         _expression.value = expr
+        _textFieldValue.value = TextFieldValue(text = expr, selection = TextRange(expr.length))
         updatePreview()
     }
 
     fun applyResult(result: String) {
         _expression.value = result
+        _textFieldValue.value = TextFieldValue(text = result, selection = TextRange(result.length))
         updatePreview()
     }
 
     fun applyEquation(equation: String) {
         _expression.value = equation
+        _textFieldValue.value = TextFieldValue(text = equation, selection = TextRange(equation.length))
         updatePreview()
     }
 
     fun onAppendInput(text: String) {
-        val current = _expression.value
-        _expression.value = current + text
+        val currentTfv = _textFieldValue.value
+        val currentText = currentTfv.text
+        val selection = currentTfv.selection
+
+        val start = selection.min.coerceIn(0, currentText.length)
+        val end = selection.max.coerceIn(0, currentText.length)
+
+        val newText = currentText.replaceRange(start, end, text)
+        val newCursorPos = start + text.length
+        val newTfv = TextFieldValue(
+            text = newText,
+            selection = TextRange(newCursorPos)
+        )
+
+        _textFieldValue.value = newTfv
+        _expression.value = newText
         updatePreview()
     }
 
     fun onDeleteChar() {
-        val current = _expression.value
-        if (current.isNotEmpty()) {
-            _expression.value = current.dropLast(1)
-            updatePreview()
+        val currentTfv = _textFieldValue.value
+        val currentText = currentTfv.text
+        val selection = currentTfv.selection
+
+        if (currentText.isEmpty()) return
+
+        val start = selection.min.coerceIn(0, currentText.length)
+        val end = selection.max.coerceIn(0, currentText.length)
+
+        val (newText, newCursorPos) = if (start < end) {
+            val textAfterDelete = currentText.removeRange(start, end)
+            Pair(textAfterDelete, start)
+        } else if (start > 0) {
+            val textAfterDelete = currentText.removeRange(start - 1, start)
+            Pair(textAfterDelete, start - 1)
+        } else {
+            Pair(currentText, 0)
         }
+
+        val newTfv = TextFieldValue(
+            text = newText,
+            selection = TextRange(newCursorPos)
+        )
+        _textFieldValue.value = newTfv
+        _expression.value = newText
+        updatePreview()
     }
 
     fun onClearAll() {
+        _textFieldValue.value = TextFieldValue(text = "", selection = TextRange.Zero)
         _expression.value = ""
         _previewResult.value = "0"
     }
@@ -325,14 +385,14 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun memoryAdd() {
-        val eval = MathEvaluator.evaluate(_expression.value, _isDegreeMode.value)
+        val eval = MathEvaluator.evaluatePartial(_expression.value, _isDegreeMode.value)
         if (eval is EvaluationResult.Success) {
             _memoryValue.value += eval.rawValue
         }
     }
 
     fun memorySubtract() {
-        val eval = MathEvaluator.evaluate(_expression.value, _isDegreeMode.value)
+        val eval = MathEvaluator.evaluatePartial(_expression.value, _isDegreeMode.value)
         if (eval is EvaluationResult.Success) {
             _memoryValue.value -= eval.rawValue
         }
@@ -344,7 +404,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             _previewResult.value = "0"
             return
         }
-        val res = MathEvaluator.evaluate(expr, _isDegreeMode.value, _decimalPrecision.value)
+        val res = MathEvaluator.evaluatePartial(expr, _isDegreeMode.value, _decimalPrecision.value)
         _previewResult.value = when (res) {
             is EvaluationResult.Success -> res.formattedResult
             is EvaluationResult.Error -> "..."
@@ -354,10 +414,11 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun onCalculate() {
         val expr = _expression.value
         if (expr.isBlank()) return
-        val res = MathEvaluator.evaluate(expr, _isDegreeMode.value, _decimalPrecision.value)
+        val res = MathEvaluator.evaluatePartial(expr, _isDegreeMode.value, _decimalPrecision.value)
         if (res is EvaluationResult.Success) {
             val resultStr = res.formattedResult
             _expression.value = resultStr
+            _textFieldValue.value = TextFieldValue(text = resultStr, selection = TextRange(resultStr.length))
             _previewResult.value = resultStr
 
             // Save to Room DB history
@@ -645,9 +706,15 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putInt("display_preview_font_size_sp", sizeSp).apply()
     }
 
-    fun setKeypadHeightScale(scale: Float) {
-        _keypadHeightScale.value = scale
-        prefs.edit().putFloat("keypad_height_scale", scale).apply()
+    fun setKeypadHeightScale(scaleOrPercent: Float) {
+        val percent = when {
+            scaleOrPercent in 30f..70f -> scaleOrPercent
+            scaleOrPercent in 0.3f..0.7f -> scaleOrPercent * 100f
+            scaleOrPercent in 0.6f..1.6f -> 30f + (scaleOrPercent - 0.6f) * (40f / 1.0f)
+            else -> 52f
+        }.coerceIn(30f, 70f)
+        _keypadHeightScale.value = percent
+        prefs.edit().putFloat("keypad_height_scale", percent).apply()
     }
 
     fun setKeypadWidthPaddingDp(paddingDp: Int) {

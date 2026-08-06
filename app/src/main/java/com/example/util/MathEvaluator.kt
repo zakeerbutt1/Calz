@@ -26,6 +26,48 @@ object MathEvaluator {
         }
     }
 
+    /**
+     * Evaluates full expression or the longest valid expression prefix before trailing operators
+     * (e.g., "9×9×" evaluates the prefix "9×9" -> 81).
+     */
+    fun evaluatePartial(expression: String, isDegreeMode: Boolean = true, precision: Int = -1): EvaluationResult {
+        if (expression.isBlank()) return EvaluationResult.Success(0.0, "0")
+
+        // 1. First attempt full evaluation
+        val fullResult = evaluate(expression, isDegreeMode, precision)
+        if (fullResult is EvaluationResult.Success) {
+            return fullResult
+        }
+
+        // 2. Iteratively trim trailing operators/invalid tokens
+        var expr = expression.trim()
+        val visited = mutableSetOf<String>()
+
+        while (expr.isNotEmpty() && visited.add(expr)) {
+            val trimmed = expr.dropLast(1).trim()
+            if (trimmed.isEmpty()) break
+            expr = trimmed
+
+            val res = evaluate(expr, isDegreeMode, precision)
+            if (res is EvaluationResult.Success) {
+                return res
+            }
+
+            // Auto-close missing trailing parentheses for function calls (e.g. "sin(30" -> "sin(30)")
+            val openCount = expr.count { it == '(' }
+            val closeCount = expr.count { it == ')' }
+            if (openCount > closeCount) {
+                val autoClosed = expr + ")".repeat(openCount - closeCount)
+                val closedRes = evaluate(autoClosed, isDegreeMode, precision)
+                if (closedRes is EvaluationResult.Success) {
+                    return closedRes
+                }
+            }
+        }
+
+        return fullResult
+    }
+
     private fun sanitizeExpression(expr: String): String {
         var s = expr.replace("×", "*")
             .replace("÷", "/")
