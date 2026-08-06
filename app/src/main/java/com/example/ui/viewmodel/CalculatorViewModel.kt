@@ -68,6 +68,14 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _displayAlign = MutableStateFlow(prefs.getString("display_align", "RIGHT") ?: "RIGHT")
     val displayAlign: StateFlow<String> = _displayAlign.asStateFlow()
 
+    private val _numberAnimationType = MutableStateFlow(prefs.getString("number_anim_type", "OFF") ?: "OFF")
+    val numberAnimationType: StateFlow<String> = _numberAnimationType.asStateFlow()
+
+    fun setNumberAnimationType(type: String) {
+        _numberAnimationType.value = type
+        prefs.edit().putString("number_anim_type", type).apply()
+    }
+
     // --- GRANULAR DISPLAY & KEYPAD LAYOUT CUSTOMIZATION ---
     private val _displayHeightDp = MutableStateFlow(prefs.getInt("display_height_dp", 135))
     val displayHeightDp: StateFlow<Int> = _displayHeightDp.asStateFlow()

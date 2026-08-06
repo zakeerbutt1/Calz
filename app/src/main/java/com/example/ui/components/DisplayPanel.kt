@@ -71,6 +71,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.CalculatorTheme
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+
 @Composable
 fun DisplayPanel(
     expression: String,
@@ -81,6 +88,8 @@ fun DisplayPanel(
     textFieldValue: TextFieldValue? = null,
     onExpressionValueChange: ((TextFieldValue) -> Unit)? = null,
     onCalculate: (() -> Unit)? = null,
+    onDeleteChar: (() -> Unit)? = null,
+    numberAnimationType: String = "OFF",
     showLivePreview: Boolean = true,
     displayFontSize: String = "NORMAL",
     displayAlign: String = "RIGHT",
@@ -215,7 +224,7 @@ fun DisplayPanel(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Status bar row (RAD/DEG, Memory indicator)
+                // Status bar row (RAD/DEG, Memory indicator, Backspace button)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -268,6 +277,22 @@ fun DisplayPanel(
                             )
                         }
                     }
+
+                    if (currentTfv.text.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDeleteChar?.invoke()
+                            },
+                            modifier = Modifier.testTag("display_backspace_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Backspace,
+                                contentDescription = "Backspace",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                 }
 
                 // Editable Expression Display with direct cursor placement, selection toolbar, and soft keyboard suppressed
@@ -276,17 +301,20 @@ fun DisplayPanel(
                     backgroundColor = (if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary).copy(alpha = 0.35f)
                 )
 
+                val softwareKeyboardController = LocalSoftwareKeyboardController.current
+
                 var numberPulseTrigger by remember { mutableStateOf(false) }
                 LaunchedEffect(currentTfv.text) {
-                    if (currentTfv.text.isNotEmpty()) {
+                    if (currentTfv.text.isNotEmpty() && numberAnimationType != "OFF") {
                         numberPulseTrigger = true
-                        kotlinx.coroutines.delay(100)
+                        kotlinx.coroutines.delay(120)
                         numberPulseTrigger = false
                     }
                 }
 
+                val isAnimEnabled = numberAnimationType != "OFF"
                 val numberEntryScale by animateFloatAsState(
-                    targetValue = if (numberPulseTrigger) 1.05f else 1.0f,
+                    targetValue = if (isAnimEnabled && numberPulseTrigger) 1.06f else 1.0f,
                     animationSpec = spring(
                         stiffness = Spring.StiffnessMedium,
                         dampingRatio = Spring.DampingRatioMediumBouncy
@@ -300,8 +328,10 @@ fun DisplayPanel(
                             .fillMaxWidth()
                             .horizontalScroll(scrollState)
                             .graphicsLayer {
-                                scaleX = numberEntryScale
-                                scaleY = numberEntryScale
+                                if (numberAnimationType == "SPRING_BOUNCE" || numberAnimationType == "SCALE_POP") {
+                                    scaleX = numberEntryScale
+                                    scaleY = numberEntryScale
+                                }
                             }
                             .testTag("expression_field_container"),
                         contentAlignment = when (displayAlign) {
@@ -310,55 +340,167 @@ fun DisplayPanel(
                             else -> Alignment.CenterEnd
                         }
                     ) {
-                        BasicTextField(
-                            value = currentTfv,
-                            onValueChange = { newTfv ->
-                                onExpressionValueChange?.invoke(newTfv)
-                            },
-                            readOnly = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("expression_text"),
-                            textStyle = TextStyle(
-                                fontSize = mainTextSize,
-                                fontWeight = FontWeight.SemiBold,
-                                fontFamily = FontFamily.Monospace,
-                                color = mainTextColor,
-                                textAlign = textAlignment
-                            ),
-                            singleLine = true,
-                            cursorBrush = SolidColor(if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onDone = { onCalculate?.invoke() }
-                            ),
-                            decorationBox = { innerTextField ->
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = when (displayAlign) {
-                                        "LEFT" -> Alignment.CenterStart
-                                        "CENTER" -> Alignment.Center
-                                        else -> Alignment.CenterEnd
+                        if (numberAnimationType == "VERTICAL_SLIDE") {
+                            AnimatedContent(
+                                targetState = currentTfv.text,
+                                transitionSpec = {
+                                    (slideInVertically { height -> height / 2 } + fadeIn()) togetherWith
+                                            (slideOutVertically { height -> -height / 2 } + fadeOut())
+                                },
+                                label = "slide_anim"
+                            ) { _ ->
+                                BasicTextField(
+                                    value = currentTfv,
+                                    onValueChange = { newTfv ->
+                                        softwareKeyboardController?.hide()
+                                        onExpressionValueChange?.invoke(newTfv)
+                                    },
+                                    readOnly = false,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                softwareKeyboardController?.hide()
+                                            }
+                                        }
+                                        .pointerInput(Unit) {
+                                            detectTapGestures(
+                                                onTap = {
+                                                    softwareKeyboardController?.hide()
+                                                }
+                                            )
+                                        }
+                                        .testTag("expression_text"),
+                                    textStyle = TextStyle(
+                                        fontSize = mainTextSize,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = mainTextColor,
+                                        textAlign = textAlignment
+                                    ),
+                                    singleLine = true,
+                                    cursorBrush = SolidColor(if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = { onCalculate?.invoke() }
+                                    )
+                                )
+                            }
+                        } else if (numberAnimationType == "FADE_PULSE") {
+                            AnimatedContent(
+                                targetState = currentTfv.text,
+                                transitionSpec = {
+                                    fadeIn() togetherWith fadeOut()
+                                },
+                                label = "fade_anim"
+                            ) { _ ->
+                                BasicTextField(
+                                    value = currentTfv,
+                                    onValueChange = { newTfv ->
+                                        softwareKeyboardController?.hide()
+                                        onExpressionValueChange?.invoke(newTfv)
+                                    },
+                                    readOnly = false,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                softwareKeyboardController?.hide()
+                                            }
+                                        }
+                                        .pointerInput(Unit) {
+                                            detectTapGestures(
+                                                onTap = {
+                                                    softwareKeyboardController?.hide()
+                                                }
+                                            )
+                                        }
+                                        .testTag("expression_text"),
+                                    textStyle = TextStyle(
+                                        fontSize = mainTextSize,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = mainTextColor,
+                                        textAlign = textAlignment
+                                    ),
+                                    singleLine = true,
+                                    cursorBrush = SolidColor(if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    keyboardActions = KeyboardActions(
+                                        onDone = { onCalculate?.invoke() }
+                                    )
+                                )
+                            }
+                        } else {
+                            BasicTextField(
+                                value = currentTfv,
+                                onValueChange = { newTfv ->
+                                    softwareKeyboardController?.hide()
+                                    onExpressionValueChange?.invoke(newTfv)
+                                },
+                                readOnly = false,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { focusState ->
+                                        if (focusState.isFocused) {
+                                            softwareKeyboardController?.hide()
+                                        }
                                     }
-                                ) {
-                                    if (currentTfv.text.isEmpty()) {
-                                        Text(
-                                            text = "0",
-                                            fontSize = mainTextSize,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontFamily = FontFamily.Monospace,
-                                            color = mainTextColor.copy(alpha = 0.4f),
-                                            textAlign = textAlignment,
-                                            modifier = Modifier.fillMaxWidth()
+                                    .pointerInput(Unit) {
+                                        detectTapGestures(
+                                            onTap = {
+                                                softwareKeyboardController?.hide()
+                                            }
                                         )
                                     }
-                                    innerTextField()
+                                    .testTag("expression_text"),
+                                textStyle = TextStyle(
+                                    fontSize = mainTextSize,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = mainTextColor,
+                                    textAlign = textAlignment
+                                ),
+                                singleLine = true,
+                                cursorBrush = SolidColor(if (activeTheme.hasRetroGlow) Color(0xFF39FF14) else MaterialTheme.colorScheme.primary),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onDone = { onCalculate?.invoke() }
+                                ),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = when (displayAlign) {
+                                            "LEFT" -> Alignment.CenterStart
+                                            "CENTER" -> Alignment.Center
+                                            else -> Alignment.CenterEnd
+                                        }
+                                    ) {
+                                        if (currentTfv.text.isEmpty()) {
+                                            Text(
+                                                text = "0",
+                                                fontSize = mainTextSize,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = mainTextColor.copy(alpha = 0.4f),
+                                                textAlign = textAlignment,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
 

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,6 +118,7 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
     val displayFontSize by viewModel.displayFontSize.collectAsStateWithLifecycle()
     val displayAlign by viewModel.displayAlign.collectAsStateWithLifecycle()
     val showLivePreview by viewModel.showLivePreview.collectAsStateWithLifecycle()
+    val numberAnimationType by viewModel.numberAnimationType.collectAsStateWithLifecycle()
 
     val displayHeightDp by viewModel.displayHeightDp.collectAsStateWithLifecycle()
     val displayWidthPaddingDp by viewModel.displayWidthPaddingDp.collectAsStateWithLifecycle()
@@ -249,6 +251,30 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                                 label = { Text("Left Aligned") },
                                 modifier = Modifier.testTag("display_align_left")
                             )
+                        }
+
+                        Text("Number Entry Animation", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                        ) {
+                            val animOptions = listOf(
+                                "OFF" to "Off (Default)",
+                                "SPRING_BOUNCE" to "Spring Bounce",
+                                "VERTICAL_SLIDE" to "Vertical Slide",
+                                "SCALE_POP" to "Scale Pop",
+                                "FADE_PULSE" to "Fade Pulse"
+                            )
+                            animOptions.forEach { (typeKey, typeLabel) ->
+                                FilterChip(
+                                    selected = numberAnimationType == typeKey,
+                                    onClick = { viewModel.setNumberAnimationType(typeKey) },
+                                    label = { Text(typeLabel) },
+                                    modifier = Modifier.testTag("anim_chip_$typeKey")
+                                )
+                            }
                         }
 
                         HorizontalDivider()

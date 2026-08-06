@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -95,6 +96,7 @@ fun StandardCalculatorScreen(
     val displayFontSize by viewModel.displayFontSize.collectAsStateWithLifecycle()
     val displayAlign by viewModel.displayAlign.collectAsStateWithLifecycle()
     val showLivePreview by viewModel.showLivePreview.collectAsStateWithLifecycle()
+    val numberAnimationType by viewModel.numberAnimationType.collectAsStateWithLifecycle()
     val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
 
     // Granular layout customization states
@@ -146,6 +148,8 @@ fun StandardCalculatorScreen(
                         textFieldValue = textFieldValue,
                         onExpressionValueChange = { viewModel.onExpressionValueChange(it) },
                         onCalculate = { viewModel.onCalculate() },
+                        onDeleteChar = { viewModel.onDeleteChar() },
+                        numberAnimationType = numberAnimationType,
                         previewResult = previewResult,
                         isDegreeMode = isDegreeMode,
                         memoryValue = memoryValue,
@@ -397,6 +401,8 @@ fun StandardCalculatorScreen(
                     textFieldValue = textFieldValue,
                     onExpressionValueChange = { viewModel.onExpressionValueChange(it) },
                     onCalculate = { viewModel.onCalculate() },
+                    onDeleteChar = { viewModel.onDeleteChar() },
+                    numberAnimationType = numberAnimationType,
                     previewResult = previewResult,
                     isDegreeMode = isDegreeMode,
                     memoryValue = memoryValue,
@@ -547,8 +553,8 @@ fun StandardCalculatorScreen(
                         horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                     ) {
                         CalcButton("AC", CalcButtonType.ACTION, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = effectiveBtnFontSizeSp) { viewModel.onClearAll() }
+                        CalcButton("⌫", CalcButtonType.ACTION, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = effectiveBtnFontSizeSp) { viewModel.onDeleteChar() }
                         CalcButton("(", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = effectiveBtnFontSizeSp) { viewModel.onAppendInput("(") }
-                        CalcButton(")", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = effectiveBtnFontSizeSp) { viewModel.onAppendInput(")") }
                         CalcButton("÷", CalcButtonType.OPERATOR, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape, customCornerRadiusDp = keypadBtnCornerRadiusDp, customFontSizeSp = effectiveBtnFontSizeSp) { viewModel.onAppendInput("÷") }
                     }
 
@@ -680,6 +686,30 @@ fun StandardCalculatorScreen(
                         onClick = { viewModel.setDisplayAlign("LEFT") },
                         label = { Text("Left Aligned") }
                     )
+                }
+
+                // Number Display Animation Selection
+                Text("Number Display Animation", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    val animOptions = listOf(
+                        "OFF" to "Off (Default)",
+                        "SPRING_BOUNCE" to "Spring Bounce",
+                        "VERTICAL_SLIDE" to "Vertical Slide",
+                        "SCALE_POP" to "Scale Pop",
+                        "FADE_PULSE" to "Fade Pulse"
+                    )
+                    animOptions.forEach { (typeKey, typeLabel) ->
+                        FilterChip(
+                            selected = numberAnimationType == typeKey,
+                            onClick = { viewModel.setNumberAnimationType(typeKey) },
+                            label = { Text(typeLabel) }
+                        )
+                    }
                 }
 
                 HorizontalDivider()

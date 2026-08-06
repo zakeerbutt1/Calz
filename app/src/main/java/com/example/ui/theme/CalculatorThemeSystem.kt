@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Material 3 Expressive Theme Style Model for Calculator UI.
+ * Central Theme State model for Calculator UI handling all 10 visual styles.
  */
-data class CalculatorThemeStyle(
+data class CalculatorThemeState(
     val id: String,
     val name: String,
     val subtitle: String,
@@ -31,7 +31,18 @@ data class CalculatorThemeStyle(
     val hasNeumorphicStyle: Boolean = false,
     val hasRetroGlow: Boolean = false,
     val backgroundBrush: Brush? = null
-)
+) {
+    companion object {
+        val ALL_PRESETS: List<CalculatorThemeState>
+            get() = AllCalculatorThemes
+
+        fun getPreset(id: String): CalculatorThemeState {
+            return AllCalculatorThemes.find { it.id == id } ?: AllCalculatorThemes[0]
+        }
+    }
+}
+
+typealias CalculatorThemeStyle = CalculatorThemeState
 
 // ============================================================================
 // COLOR SCHEMES FOR THE 10 DRIBBBLE-INSPIRED THEMES
@@ -401,11 +412,13 @@ val AllCalculatorThemes = listOf(
 )
 
 /**
- * CompositionLocal for active CalculatorThemeStyle
+ * CompositionLocal for active CalculatorThemeState
  */
-val LocalCalculatorTheme = staticCompositionLocalOf {
+val LocalCalculatorThemeState = staticCompositionLocalOf {
     AllCalculatorThemes[0]
 }
+
+val LocalCalculatorTheme = LocalCalculatorThemeState
 
 /**
  * Custom Calculator Theme Provider Composable
@@ -415,22 +428,22 @@ fun CalculatorTheme(
     presetId: String = "MATERIAL_YOU",
     content: @Composable () -> Unit
 ) {
-    val activeStyle = AllCalculatorThemes.find { it.id == presetId } ?: AllCalculatorThemes[0]
+    val activeState = CalculatorThemeState.getPreset(presetId)
 
-    CompositionLocalProvider(LocalCalculatorTheme provides activeStyle) {
+    CompositionLocalProvider(LocalCalculatorThemeState provides activeState) {
         MaterialTheme(
-            colorScheme = activeStyle.colorScheme,
+            colorScheme = activeState.colorScheme,
             content = content
         )
     }
 }
 
 /**
- * Helper object to retrieve active CalculatorThemeStyle from composition
+ * Helper object to retrieve active CalculatorThemeState from composition
  */
 object CalculatorTheme {
-    val current: CalculatorThemeStyle
+    val current: CalculatorThemeState
         @Composable
         @ReadOnlyComposable
-        get() = LocalCalculatorTheme.current
+        get() = LocalCalculatorThemeState.current
 }

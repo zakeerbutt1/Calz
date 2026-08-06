@@ -16,18 +16,18 @@ fun AdvancedCalculatorTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val presetStyle = AllCalculatorThemes.find { it.id == themePreset } ?: AllCalculatorThemes[0]
+    val presetState = CalculatorThemeState.getPreset(themePreset)
 
     val colorScheme = if (themePreset == "MATERIAL_YOU" && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val context = LocalContext.current
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
-        presetStyle.colorScheme
+        presetState.colorScheme
     }
 
-    val updatedStyle = presetStyle.copy(colorScheme = colorScheme)
+    val updatedState = presetState.copy(colorScheme = colorScheme)
 
-    CompositionLocalProvider(LocalCalculatorTheme provides updatedStyle) {
+    CompositionLocalProvider(LocalCalculatorThemeState provides updatedState) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
