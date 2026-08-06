@@ -1,4 +1,4 @@
-name: Build Android Debug APK
+Name: Build Android Debug APK
 
 on:
   push:
@@ -12,7 +12,8 @@ on:
 jobs:
   build:
     name: Build Debug APK
-    runs-on: ubuntu-latest
+    # Pinned to ubuntu-24.04 to avoid current runner queue stalls on ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: write
@@ -26,6 +27,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: 'gradle'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
