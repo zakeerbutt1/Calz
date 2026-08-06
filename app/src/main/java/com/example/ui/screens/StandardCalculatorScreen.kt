@@ -338,8 +338,15 @@ fun StandardCalculatorScreen(
                     .fillMaxSize(),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Top History Banner
-                if (topHistoryBannerVisible && historyList.isNotEmpty()) {
+                // Top Display and Controls Column weighted proportionally
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(topWeight),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    // Top History Banner
+                    if (topHistoryBannerVisible && historyList.isNotEmpty()) {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -536,6 +543,8 @@ fun StandardCalculatorScreen(
                             }
                         }
                     }
+                }
+
                 }
 
                 // Standard Keypad Column - auto-resizing via weight & horizontal padding

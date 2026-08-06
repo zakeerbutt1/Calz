@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import com.example.R
 import com.example.ui.components.LiquidGlassBottomBar
 import com.example.ui.components.NavigationTabItem
 import androidx.compose.material.icons.Icons
@@ -282,6 +285,13 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
                                 .clickable { showTopScreenMenu = true }
                                 .padding(vertical = 4.dp, horizontal = 6.dp)
                         ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_calculator_vector_logo),
+                                contentDescription = "Vector Logo",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
                                     text = when (currentScreen) {
@@ -391,7 +401,10 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
                         animSpeed = navAnimationSpeed
                     )
                 } else {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp
+                    ) {
                         currentNavItems.forEachIndexed { index, item ->
                             val isSelected = selectedTab == index
                             NavigationBarItem(
