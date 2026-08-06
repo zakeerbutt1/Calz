@@ -205,7 +205,7 @@ fun DisplayPanel(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = customWidthPaddingDp.dp)
-            .heightIn(min = customHeightDp.dp)
+            .heightIn(min = if (lockKeypadHeight) 80.dp else customHeightDp.dp)
             .testTag("display_panel_card"),
         shape = RoundedCornerShape(shapeRadius),
         colors = CardDefaults.cardColors(

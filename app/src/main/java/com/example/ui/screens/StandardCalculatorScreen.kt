@@ -422,7 +422,8 @@ fun StandardCalculatorScreen(
                     customCornerRadiusDp = displayCornerRadiusDp,
                     customMainFontSizeSp = displayMainFontSizeSp,
                     customPreviewFontSizeSp = displayPreviewFontSizeSp,
-                    lockKeypadHeight = lockKeypadHeight
+                    lockKeypadHeight = lockKeypadHeight,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
 
                 // Toolbar Row

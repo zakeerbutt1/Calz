@@ -111,9 +111,17 @@ fun LiquidGlassBottomBar(
             .height(barHeight)
             .clip(outerShape),
         shape = outerShape,
-        color = Color.Transparent,
-        border = null,
-        shadowElevation = 0.dp
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = containerAlpha.coerceIn(0.65f, 0.92f)),
+        border = BorderStroke(
+            1.2.dp,
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.42f),
+                    Color.White.copy(alpha = 0.08f)
+                )
+            )
+        ),
+        shadowElevation = 8.dp
     ) {
         BoxWithConstraints(
             modifier = Modifier
