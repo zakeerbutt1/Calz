@@ -27,7 +27,51 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.CalcTheme
 import com.example.ui.theme.CalculatorTheme
+
+@Composable
+fun ExpressiveCalcButton(
+    text: String,
+    type: CalcButtonType,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extendedColors = CalcTheme.extendedColors
+    val shapes = MaterialTheme.shapes
+    val typography = MaterialTheme.typography
+
+    val containerColor = when (type) {
+        CalcButtonType.NUMBER -> MaterialTheme.colorScheme.surfaceContainerHigh
+        CalcButtonType.OPERATOR -> extendedColors.operatorContainer
+        CalcButtonType.SCIENTIFIC -> extendedColors.scientificFunctionContainer
+        CalcButtonType.ACTION -> MaterialTheme.colorScheme.errorContainer
+        CalcButtonType.EQUALS -> MaterialTheme.colorScheme.primary
+    }
+
+    val contentColor = when (type) {
+        CalcButtonType.NUMBER -> MaterialTheme.colorScheme.onSurface
+        CalcButtonType.OPERATOR -> extendedColors.onOperatorContainer
+        CalcButtonType.SCIENTIFIC -> extendedColors.onScientificFunctionContainer
+        CalcButtonType.ACTION -> MaterialTheme.colorScheme.onErrorContainer
+        CalcButtonType.EQUALS -> MaterialTheme.colorScheme.onPrimary
+    }
+
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxSize(),
+        shape = shapes.medium,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor
+        )
+    ) {
+        Text(
+            text = text,
+            style = typography.titleLarge
+        )
+    }
+}
 
 enum class CalcButtonType {
     NUMBER,

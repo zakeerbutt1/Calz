@@ -89,12 +89,31 @@ import androidx.compose.material.icons.filled.MenuBook
 import com.example.ui.components.CalculationGuideSheet
 import com.example.ui.components.ThemeSelectionBottomSheet
 
+import android.view.WindowManager
+import androidx.compose.runtime.LaunchedEffect
+
 class MainActivity : ComponentActivity() {
+    private var calculatorViewModel: CalculatorViewModel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             val viewModel: CalculatorViewModel = viewModel()
+            calculatorViewModel = viewModel
+
+            val isAppLocked by viewModel.isAppLocked.collectAsStateWithLifecycle()
+            val incognitoMode by viewModel.incognitoMode.collectAsStateWithLifecycle()
+
+            // Requirement 3: Dynamically manage FLAG_SECURE to prevent OS Recents Preview data leakage
+            LaunchedEffect(isAppLocked, incognitoMode) {
+                if (isAppLocked || incognitoMode) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
             val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
             val useDynamicColor by viewModel.useDynamicColor.collectAsStateWithLifecycle()
             val adaptiveThemeEnabled by viewModel.adaptiveThemeEnabled.collectAsStateWithLifecycle()
@@ -107,6 +126,18 @@ class MainActivity : ComponentActivity() {
                 MainCalculatorApp(viewModel = viewModel)
             }
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Reset PIN verification state on app pause
+        calculatorViewModel?.lockApp()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Reset PIN verification state on app stop
+        calculatorViewModel?.lockApp()
     }
 }
 

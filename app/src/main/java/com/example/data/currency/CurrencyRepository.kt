@@ -3,6 +3,9 @@ package com.example.data.currency
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -233,15 +236,37 @@ object CurrencyRepository {
         }
     }
 
+    /**
+     * Enforce BigDecimal arithmetic for precision financial & currency conversions,
+     * avoiding IEEE 754 floating-point artifacts.
+     */
+    fun convertCurrencyBigDecimal(
+        amount: BigDecimal,
+        fromCode: String,
+        toCode: String,
+        rates: Map<String, Double>,
+        scale: Int = 4
+    ): BigDecimal {
+        if (amount.compareTo(BigDecimal.ZERO) == 0) return BigDecimal.ZERO.setScale(scale, RoundingMode.HALF_UP)
+        val fromRateVal = rates[fromCode] ?: defaultRates[fromCode] ?: 1.0
+        val toRateVal = rates[toCode] ?: defaultRates[toCode] ?: 1.0
+
+        val fromRate = BigDecimal.valueOf(fromRateVal)
+        val toRate = BigDecimal.valueOf(toRateVal)
+
+        // Amount in USD = Amount / fromRate
+        val inUsd = amount.divide(fromRate, MathContext.DECIMAL128)
+        val converted = inUsd.multiply(toRate)
+        return converted.setScale(scale, RoundingMode.HALF_UP)
+    }
+
     fun convertCurrency(
         amount: Double,
         fromCode: String,
         toCode: String,
         rates: Map<String, Double>
     ): Double {
-        val fromRate = rates[fromCode] ?: defaultRates[fromCode] ?: 1.0
-        val toRate = rates[toCode] ?: defaultRates[toCode] ?: 1.0
-        val inUsd = amount / fromRate
-        return inUsd * toRate
+        val amountBigDecimal = BigDecimal.valueOf(amount)
+        return convertCurrencyBigDecimal(amountBigDecimal, fromCode, toCode, rates, scale = 6).toDouble()
     }
 }

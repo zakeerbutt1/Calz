@@ -80,13 +80,20 @@ object MathEvaluator {
 
         // Insert implicit multiplication: e.g. 2pi -> 2*pi, 3( -> 3*(, )4 -> )*4, pi( -> pi*(, 5sin -> 5*sin, )( -> )*(
         val implicitRegexes = listOf(
-            Regex("(\\d|\\)|pi|e)(pi|e|\\(|sin|cos|tan|asin|acos|atan|log|ln|sqrt|abs)") to "$1*$2",
+            Regex("(\\d|\\)|pi|e)(pi|e|\\(|sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|asinh|acosh|atanh|log|ln|sqrt|abs)") to "$1*$2",
             Regex("(\\)|pi|e)(\\d)") to "$1*$2",
             Regex("(\\))(\\()") to "$1*$2"
         )
 
         for ((regex, replacement) in implicitRegexes) {
             s = regex.replace(s, replacement)
+        }
+
+        // Auto-close missing trailing parentheses
+        val openCount = s.count { it == '(' }
+        val closeCount = s.count { it == ')' }
+        if (openCount > closeCount) {
+            s += ")".repeat(openCount - closeCount)
         }
 
         return s
@@ -173,7 +180,7 @@ object MathEvaluator {
             "^" -> 3
             "neg" -> 4
             "!" -> 5
-            "sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "abs" -> 6
+            "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log", "ln", "sqrt", "abs" -> 6
             else -> 0
         }
     }
@@ -186,7 +193,7 @@ object MathEvaluator {
         val output = mutableListOf<String>()
         val operatorStack = mutableListOf<String>()
 
-        val functions = setOf("sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "abs")
+        val functions = setOf("sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log", "ln", "sqrt", "abs")
 
         for (token in tokens) {
             when {
@@ -273,7 +280,7 @@ object MathEvaluator {
                     }
                     stack.add(res)
                 }
-                "sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "abs" -> {
+                "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log", "ln", "sqrt", "abs" -> {
                     if (stack.isEmpty()) throw IllegalArgumentException("Syntax Error")
                     val a = stack.removeAt(stack.lastIndex)
                     val radVal = if (isDegreeMode) Math.toRadians(a) else a
@@ -293,6 +300,12 @@ object MathEvaluator {
                             val v = atan(a)
                             if (isDegreeMode) Math.toDegrees(v) else v
                         }
+                        "sinh" -> sinh(a)
+                        "cosh" -> cosh(a)
+                        "tanh" -> tanh(a)
+                        "asinh" -> asinh(a)
+                        "acosh" -> acosh(a)
+                        "atanh" -> atanh(a)
                         "log" -> log10(a)
                         "ln" -> ln(a)
                         "sqrt" -> sqrt(a)

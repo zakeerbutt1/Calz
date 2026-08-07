@@ -3,6 +3,31 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ============================================================================
+// EXTENDED CALCULATOR COLOR MAPPINGS
+// ============================================================================
+val LightExtendedCalcColors = ExtendedCalcColors(
+    operatorContainer = Color(0xFFD0E1F9),
+    onOperatorContainer = Color(0xFF001E36),
+    scientificFunctionContainer = Color(0xFFE2E2E9),
+    onScientificFunctionContainer = Color(0xFF1B1B21),
+    glassBorder = Color(0x40FFFFFF),
+    glassBackground = Color(0xCCF3F4F8),
+    historyGridline = Color(0x20000000),
+    displaySecondaryText = Color(0xFF535F70)
+)
+
+val DarkExtendedCalcColors = ExtendedCalcColors(
+    operatorContainer = Color(0xFF004B75),
+    onOperatorContainer = Color(0xFFCDE5FF),
+    scientificFunctionContainer = Color(0xFF2E3038),
+    onScientificFunctionContainer = Color(0xFFE2E2E9),
+    glassBorder = Color(0x38FFFFFF),
+    glassBackground = Color(0xCC111318),
+    historyGridline = Color(0x30FFFFFF),
+    displaySecondaryText = Color(0xFF8C9BAE)
+)
+
+// ============================================================================
 // 1. MATERIAL YOU / EXPRESSIVE PALETTE
 // ============================================================================
 val PrimaryLight = Color(0xFF006399)

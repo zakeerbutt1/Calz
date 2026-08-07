@@ -6,9 +6,55 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
+
+object CalcTheme {
+    val extendedColors: ExtendedCalcColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalExtendedCalcColors.current
+}
+
+@Composable
+fun RemixCalculatorTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = true,
+    themePreset: String = "MATERIAL_YOU",
+    adaptiveThemeEnabled: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val context = LocalContext.current
+
+    val presetState = CalculatorThemeState.getPreset(themePreset)
+
+    val (colorScheme, extendedColors) = if ((themePreset == "MATERIAL_YOU" || adaptiveThemeEnabled) && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val scheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        val ext = if (darkTheme) DarkExtendedCalcColors else LightExtendedCalcColors
+        scheme to ext
+    } else {
+        val scheme = presetState.colorScheme
+        val ext = if (darkTheme || presetState.isDark) DarkExtendedCalcColors else LightExtendedCalcColors
+        scheme to ext
+    }
+
+    val updatedPresetState = presetState.copy(colorScheme = colorScheme)
+
+    CompositionLocalProvider(
+        LocalCalculatorThemeState provides updatedPresetState,
+        LocalExtendedCalcColors provides extendedColors
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = ExpressiveTypography,
+            shapes = ExpressiveShapes,
+            content = content
+        )
+    }
+}
 
 @Composable
 fun AdvancedCalculatorTheme(
@@ -17,37 +63,10 @@ fun AdvancedCalculatorTheme(
     dynamicColor: Boolean = true,
     adaptiveThemeEnabled: Boolean = false,
     content: @Composable () -> Unit
-) {
-    val presetState = CalculatorThemeState.getPreset(themePreset)
-
-    val colorScheme = if ((themePreset == "MATERIAL_YOU" || adaptiveThemeEnabled) && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val context = LocalContext.current
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else if (adaptiveThemeEnabled) {
-        if (darkTheme && !presetState.isDark) {
-            // Adapt light theme preset to dark environment
-            darkColorScheme(
-                primary = presetState.colorScheme.primary,
-                secondary = presetState.colorScheme.secondary,
-                tertiary = presetState.colorScheme.tertiary,
-                background = androidx.compose.ui.graphics.Color(0xFF121212),
-                surface = androidx.compose.ui.graphics.Color(0xFF1E1E1E),
-                surfaceContainer = androidx.compose.ui.graphics.Color(0xFF252525)
-            )
-        } else {
-            presetState.colorScheme
-        }
-    } else {
-        presetState.colorScheme
-    }
-
-    val updatedState = presetState.copy(colorScheme = colorScheme)
-
-    CompositionLocalProvider(LocalCalculatorThemeState provides updatedState) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            content = content
-        )
-    }
-}
+) = RemixCalculatorTheme(
+    darkTheme = darkTheme,
+    dynamicColor = dynamicColor,
+    themePreset = themePreset,
+    adaptiveThemeEnabled = adaptiveThemeEnabled,
+    content = content
+)
