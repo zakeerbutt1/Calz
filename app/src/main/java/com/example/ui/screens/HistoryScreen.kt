@@ -27,6 +27,9 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -76,6 +80,8 @@ fun HistoryScreen(
     var showClearDialog by remember { mutableStateOf(false) }
     var entryForEditingNote by remember { mutableStateOf<CalculationEntity?>(null) }
     var selectedItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
+
+    val historyGridlinesEnabled by viewModel.historyGridlinesEnabled.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -127,15 +133,27 @@ fun HistoryScreen(
                 }
             }
 
-            IconButton(
-                onClick = { showClearDialog = true },
-                modifier = Modifier.testTag("clear_history_btn")
-            ) {
-                Icon(
-                    Icons.Default.DeleteSweep,
-                    contentDescription = "Clear History",
-                    tint = MaterialTheme.colorScheme.error
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { viewModel.setHistoryGridlinesEnabled(!historyGridlinesEnabled) },
+                    modifier = Modifier.testTag("toggle_gridlines_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.GridOn,
+                        contentDescription = "Toggle Gridlines",
+                        tint = if (historyGridlinesEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    )
+                }
+                IconButton(
+                    onClick = { showClearDialog = true },
+                    modifier = Modifier.testTag("clear_history_btn")
+                ) {
+                    Icon(
+                        Icons.Default.DeleteSweep,
+                        contentDescription = "Clear History",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
 
@@ -181,6 +199,7 @@ fun HistoryScreen(
                 items(historyList, key = { it.id }) { item ->
                     HistoryItemCard(
                         entry = item,
+                        showGridlines = historyGridlinesEnabled,
                         onToggleFavorite = { viewModel.toggleFavorite(item) },
                         onEditNote = { entryForEditingNote = item },
                         onDelete = { viewModel.deleteHistoryEntry(item) },
@@ -269,6 +288,7 @@ fun HistoryScreen(
 @Composable
 fun HistoryItemCard(
     entry: CalculationEntity,
+    showGridlines: Boolean = true,
     onToggleFavorite: () -> Unit,
     onEditNote: () -> Unit,
     onDelete: () -> Unit,
@@ -319,89 +339,105 @@ fun HistoryItemCard(
                 .fillMaxWidth()
                 .clickable { onItemClick() },
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            border = if (showGridlines) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)) else null
         ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Header Row (Category, Details, Favorite)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Header Row (Category, Details, Favorite)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = entry.category,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (!entry.details.isNull_or_blank()) {
+                            Text(" • ${entry.details}", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(" • $dateStr", style = MaterialTheme.typography.labelSmall)
+                    }
+
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (entry.isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                            contentDescription = "Favorite",
+                            tint = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+
+                if (showGridlines) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                }
+
+                // Custom Note if exists
+                if (!entry.note.isNullOrBlank()) {
                     Text(
-                        text = entry.category,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "📝 ${entry.note}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
-                    if (!entry.details.isNull_or_blank()) {
-                        Text(" • ${entry.details}", style = MaterialTheme.typography.labelSmall)
+                    if (showGridlines) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
                     }
-                    Text(" • $dateStr", style = MaterialTheme.typography.labelSmall)
                 }
 
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        imageVector = if (entry.isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                        contentDescription = "Favorite",
-                        tint = if (entry.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
-
-            // Custom Note if exists
-            if (!entry.note.isNullOrBlank()) {
+                // Expression & Result
                 Text(
-                    text = "📝 ${entry.note}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.tertiary
+                    text = entry.expression,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
 
-            // Expression & Result
-            Text(
-                text = entry.expression,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = "= ${entry.result}",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            // Action Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onEditNote) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit Note")
+                if (showGridlines) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                 }
-                IconButton(onClick = onCopyResult) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy Result")
+
+                Text(
+                    text = "= ${entry.result}",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                if (showGridlines) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                 }
-                if (entry.category == "STANDARD") {
-                    IconButton(onClick = onInsertToCalc) {
-                        Icon(Icons.Default.Input, contentDescription = "Insert into Calculator")
+
+                // Action Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onEditNote) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit Note")
                     }
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete Entry", tint = MaterialTheme.colorScheme.error)
+                    IconButton(onClick = onCopyResult) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy Result")
+                    }
+                    if (entry.category == "STANDARD") {
+                        IconButton(onClick = onInsertToCalc) {
+                            Icon(Icons.Default.Input, contentDescription = "Insert into Calculator")
+                        }
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete Entry", tint = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
     }
-}
 }
 
 private fun String?.isNull_or_blank(): Boolean = this.isNullOrBlank()

@@ -99,6 +99,9 @@ fun StandardCalculatorScreen(
     val numberAnimationType by viewModel.numberAnimationType.collectAsStateWithLifecycle()
     val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
 
+    val livePreviewAnimEnabled by viewModel.livePreviewAnimEnabled.collectAsStateWithLifecycle()
+    val adaptiveDisplayResizing by viewModel.adaptiveDisplayResizing.collectAsStateWithLifecycle()
+
     // Granular layout customization states
     val displayHeightDp by viewModel.displayHeightDp.collectAsStateWithLifecycle()
     val displayWidthPaddingDp by viewModel.displayWidthPaddingDp.collectAsStateWithLifecycle()
@@ -157,6 +160,10 @@ fun StandardCalculatorScreen(
                         displayFontSize = displayFontSize,
                         displayAlign = displayAlign,
                         showLivePreview = showLivePreview,
+                        livePreviewAnimEnabled = livePreviewAnimEnabled,
+                        adaptiveDisplayResizing = adaptiveDisplayResizing,
+                        onIncreaseHeight = { viewModel.increaseDisplayHeight() },
+                        onDecreaseHeight = { viewModel.decreaseDisplayHeight() },
                         customHeightDp = displayHeightDp,
                         customWidthPaddingDp = displayWidthPaddingDp,
                         customCornerRadiusDp = displayCornerRadiusDp,
@@ -417,6 +424,10 @@ fun StandardCalculatorScreen(
                     displayFontSize = displayFontSize,
                     displayAlign = displayAlign,
                     showLivePreview = showLivePreview,
+                    livePreviewAnimEnabled = livePreviewAnimEnabled,
+                    adaptiveDisplayResizing = adaptiveDisplayResizing,
+                    onIncreaseHeight = { viewModel.increaseDisplayHeight() },
+                    onDecreaseHeight = { viewModel.decreaseDisplayHeight() },
                     customHeightDp = displayHeightDp,
                     customWidthPaddingDp = displayWidthPaddingDp,
                     customCornerRadiusDp = displayCornerRadiusDp,

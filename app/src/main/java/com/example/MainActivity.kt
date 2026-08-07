@@ -95,10 +95,12 @@ class MainActivity : ComponentActivity() {
             val viewModel: CalculatorViewModel = viewModel()
             val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
             val useDynamicColor by viewModel.useDynamicColor.collectAsStateWithLifecycle()
+            val adaptiveThemeEnabled by viewModel.adaptiveThemeEnabled.collectAsStateWithLifecycle()
 
             AdvancedCalculatorTheme(
                 themePreset = themePreset,
-                dynamicColor = useDynamicColor
+                dynamicColor = useDynamicColor,
+                adaptiveThemeEnabled = adaptiveThemeEnabled
             ) {
                 MainCalculatorApp(viewModel = viewModel)
             }

@@ -126,6 +126,28 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _showLivePreview = MutableStateFlow(prefs.getBoolean("show_live_preview", true))
     val showLivePreview: StateFlow<Boolean> = _showLivePreview.asStateFlow()
 
+    // --- LIVE PREVIEW ANIMATION (DEFAULT OFF) ---
+    private val _livePreviewAnimEnabled = MutableStateFlow(prefs.getBoolean("live_preview_anim_enabled", false))
+    val livePreviewAnimEnabled: StateFlow<Boolean> = _livePreviewAnimEnabled.asStateFlow()
+
+    private val _livePreviewAnimStyle = MutableStateFlow(prefs.getString("live_preview_anim_style", "SLIDE") ?: "SLIDE")
+    val livePreviewAnimStyle: StateFlow<String> = _livePreviewAnimStyle.asStateFlow()
+
+    // --- HISTORY GRIDLINES ---
+    private val _historyGridlinesEnabled = MutableStateFlow(prefs.getBoolean("history_gridlines_enabled", true))
+    val historyGridlinesEnabled: StateFlow<Boolean> = _historyGridlinesEnabled.asStateFlow()
+
+    // --- ADAPTIVE DISPLAY RESIZING ---
+    private val _adaptiveDisplayResizing = MutableStateFlow(prefs.getBoolean("adaptive_display_resizing", true))
+    val adaptiveDisplayResizing: StateFlow<Boolean> = _adaptiveDisplayResizing.asStateFlow()
+
+    // --- ADAPTIVE THEMING ---
+    private val _adaptiveThemeEnabled = MutableStateFlow(prefs.getBoolean("adaptive_theme_enabled", true))
+    val adaptiveThemeEnabled: StateFlow<Boolean> = _adaptiveThemeEnabled.asStateFlow()
+
+    private val _themeContrastMode = MutableStateFlow(prefs.getString("theme_contrast_mode", "AUTO") ?: "AUTO")
+    val themeContrastMode: StateFlow<String> = _themeContrastMode.asStateFlow()
+
     private val _topHistoryBannerVisible = MutableStateFlow(prefs.getBoolean("top_history_banner", true))
     val topHistoryBannerVisible: StateFlow<Boolean> = _topHistoryBannerVisible.asStateFlow()
 
@@ -932,5 +954,134 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     fun setSearchQuery(query: String) {
         searchQuery.value = query
+    }
+
+    // --- NEW FEATURE SETTERS & UTILITIES ---
+
+    fun setLivePreviewAnimEnabled(enabled: Boolean) {
+        _livePreviewAnimEnabled.value = enabled
+        prefs.edit().putBoolean("live_preview_anim_enabled", enabled).apply()
+    }
+
+    fun setLivePreviewAnimStyle(style: String) {
+        _livePreviewAnimStyle.value = style
+        prefs.edit().putString("live_preview_anim_style", style).apply()
+    }
+
+    fun setHistoryGridlinesEnabled(enabled: Boolean) {
+        _historyGridlinesEnabled.value = enabled
+        prefs.edit().putBoolean("history_gridlines_enabled", enabled).apply()
+    }
+
+    fun setAdaptiveDisplayResizing(enabled: Boolean) {
+        _adaptiveDisplayResizing.value = enabled
+        prefs.edit().putBoolean("adaptive_display_resizing", enabled).apply()
+    }
+
+    fun setAdaptiveThemeEnabled(enabled: Boolean) {
+        _adaptiveThemeEnabled.value = enabled
+        prefs.edit().putBoolean("adaptive_theme_enabled", enabled).apply()
+    }
+
+    fun setThemeContrastMode(mode: String) {
+        _themeContrastMode.value = mode
+        prefs.edit().putString("theme_contrast_mode", mode).apply()
+    }
+
+    fun increaseDisplayHeight() {
+        val newHeight = (_displayHeightDp.value + 15).coerceIn(80, 320)
+        setDisplayHeightDp(newHeight)
+    }
+
+    fun decreaseDisplayHeight() {
+        val newHeight = (_displayHeightDp.value - 15).coerceIn(80, 320)
+        setDisplayHeightDp(newHeight)
+    }
+
+    // --- EXPORT & IMPORT SETTINGS JSON ---
+    fun exportSettingsJson(): String {
+        val json = org.json.JSONObject()
+        json.put("theme_preset", themePreset.value)
+        json.put("decimal_precision", decimalPrecision.value)
+        json.put("compact_view", compactView.value)
+        json.put("btn_shape", btnShape.value)
+        json.put("display_font_size", displayFontSize.value)
+        json.put("display_align", displayAlign.value)
+        json.put("number_anim_type", numberAnimationType.value)
+        json.put("display_height_dp", displayHeightDp.value)
+        json.put("display_width_padding_dp", displayWidthPaddingDp.value)
+        json.put("display_corner_radius_dp", displayCornerRadiusDp.value)
+        json.put("display_main_font_size_sp", displayMainFontSizeSp.value)
+        json.put("display_preview_font_size_sp", displayPreviewFontSizeSp.value)
+        json.put("keypad_height_scale", keypadHeightScale.value)
+        json.put("keypad_width_padding_dp", keypadWidthPaddingDp.value)
+        json.put("keypad_grid_spacing_dp", keypadGridSpacingDp.value)
+        json.put("keypad_btn_corner_radius_dp", keypadBtnCornerRadiusDp.value)
+        json.put("keypad_btn_font_size_sp", keypadBtnFontSizeSp.value)
+        json.put("lock_keypad_height", lockKeypadHeight.value)
+        json.put("show_live_preview", showLivePreview.value)
+        json.put("live_preview_anim_enabled", livePreviewAnimEnabled.value)
+        json.put("live_preview_anim_style", livePreviewAnimStyle.value)
+        json.put("history_gridlines_enabled", historyGridlinesEnabled.value)
+        json.put("adaptive_display_resizing", adaptiveDisplayResizing.value)
+        json.put("adaptive_theme_enabled", adaptiveThemeEnabled.value)
+        json.put("theme_contrast_mode", themeContrastMode.value)
+        json.put("top_history_banner", topHistoryBannerVisible.value)
+        json.put("haptic_feedback", hapticFeedbackEnabled.value)
+        json.put("show_bottom_bar", showBottomBar.value)
+        json.put("nav_bar_style", navBarStyle.value)
+        json.put("nav_bar_blur_opacity", navBarBlurOpacity.value)
+        return json.toString(4)
+    }
+
+    fun importSettingsFromJson(jsonStr: String): Boolean {
+        return try {
+            val json = org.json.JSONObject(jsonStr)
+            if (json.has("theme_preset")) setThemePreset(json.getString("theme_preset"))
+            if (json.has("decimal_precision")) setDecimalPrecision(json.getInt("decimal_precision"))
+            if (json.has("compact_view")) setCompactView(json.getBoolean("compact_view"))
+            if (json.has("btn_shape")) setBtnShape(json.getString("btn_shape"))
+            if (json.has("display_font_size")) setDisplayFontSize(json.getString("display_font_size"))
+            if (json.has("display_align")) setDisplayAlign(json.getString("display_align"))
+            if (json.has("number_anim_type")) setNumberAnimationType(json.getString("number_anim_type"))
+            if (json.has("display_height_dp")) setDisplayHeightDp(json.getInt("display_height_dp"))
+            if (json.has("display_width_padding_dp")) setDisplayWidthPaddingDp(json.getInt("display_width_padding_dp"))
+            if (json.has("display_corner_radius_dp")) setDisplayCornerRadiusDp(json.getInt("display_corner_radius_dp"))
+            if (json.has("display_main_font_size_sp")) setDisplayMainFontSizeSp(json.getInt("display_main_font_size_sp"))
+            if (json.has("display_preview_font_size_sp")) setDisplayPreviewFontSizeSp(json.getInt("display_preview_font_size_sp"))
+            if (json.has("keypad_height_scale")) setKeypadHeightScale(json.getDouble("keypad_height_scale").toFloat())
+            if (json.has("keypad_width_padding_dp")) setKeypadWidthPaddingDp(json.getInt("keypad_width_padding_dp"))
+            if (json.has("keypad_grid_spacing_dp")) setKeypadGridSpacingDp(json.getInt("keypad_grid_spacing_dp"))
+            if (json.has("keypad_btn_corner_radius_dp")) setKeypadBtnCornerRadiusDp(json.getInt("keypad_btn_corner_radius_dp"))
+            if (json.has("keypad_btn_font_size_sp")) setKeypadBtnFontSizeSp(json.getInt("keypad_btn_font_size_sp"))
+            if (json.has("lock_keypad_height")) setLockKeypadHeight(json.getBoolean("lock_keypad_height"))
+            if (json.has("show_live_preview")) setShowLivePreview(json.getBoolean("show_live_preview"))
+            if (json.has("live_preview_anim_enabled")) setLivePreviewAnimEnabled(json.getBoolean("live_preview_anim_enabled"))
+            if (json.has("live_preview_anim_style")) setLivePreviewAnimStyle(json.getString("live_preview_anim_style"))
+            if (json.has("history_gridlines_enabled")) setHistoryGridlinesEnabled(json.getBoolean("history_gridlines_enabled"))
+            if (json.has("adaptive_display_resizing")) setAdaptiveDisplayResizing(json.getBoolean("adaptive_display_resizing"))
+            if (json.has("adaptive_theme_enabled")) setAdaptiveThemeEnabled(json.getBoolean("adaptive_theme_enabled"))
+            if (json.has("theme_contrast_mode")) setThemeContrastMode(json.getString("theme_contrast_mode"))
+            if (json.has("top_history_banner")) setTopHistoryBannerVisible(json.getBoolean("top_history_banner"))
+            if (json.has("haptic_feedback")) setHapticFeedbackEnabled(json.getBoolean("haptic_feedback"))
+            if (json.has("show_bottom_bar")) setShowBottomBar(json.getBoolean("show_bottom_bar"))
+            if (json.has("nav_bar_style")) setNavBarStyle(json.getString("nav_bar_style"))
+            if (json.has("nav_bar_blur_opacity")) setNavBarBlurOpacity(json.getDouble("nav_bar_blur_opacity").toFloat())
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun resetAllSettings() {
+        prefs.edit().clear().apply()
+        resetToFactoryDefault()
+        setLivePreviewAnimEnabled(false)
+        setLivePreviewAnimStyle("SLIDE")
+        setHistoryGridlinesEnabled(true)
+        setAdaptiveDisplayResizing(true)
+        setAdaptiveThemeEnabled(true)
+        setThemeContrastMode("AUTO")
     }
 }

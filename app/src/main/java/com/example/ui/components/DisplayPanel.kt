@@ -38,6 +38,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,6 +92,10 @@ fun DisplayPanel(
     onDeleteChar: (() -> Unit)? = null,
     numberAnimationType: String = "OFF",
     showLivePreview: Boolean = true,
+    livePreviewAnimEnabled: Boolean = false,
+    adaptiveDisplayResizing: Boolean = true,
+    onIncreaseHeight: (() -> Unit)? = null,
+    onDecreaseHeight: (() -> Unit)? = null,
     displayFontSize: String = "NORMAL",
     displayAlign: String = "RIGHT",
     customHeightDp: Int = 135,
@@ -201,11 +206,16 @@ fun DisplayPanel(
         MaterialTheme.colorScheme.primary
     }
 
+    val extraAdaptiveHeight = if (adaptiveDisplayResizing && currentTfv.text.length > 18) {
+        ((currentTfv.text.length - 18) / 8 * 18).coerceAtMost(140)
+    } else 0
+    val effectiveMinHeightDp = (customHeightDp + extraAdaptiveHeight).coerceIn(80, 320)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = customWidthPaddingDp.dp)
-            .heightIn(min = if (lockKeypadHeight) 80.dp else customHeightDp.dp)
+            .heightIn(min = if (lockKeypadHeight) 80.dp else effectiveMinHeightDp.dp)
             .testTag("display_panel_card"),
         shape = RoundedCornerShape(shapeRadius),
         colors = CardDefaults.cardColors(
@@ -224,13 +234,16 @@ fun DisplayPanel(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Status bar row (RAD/DEG, Memory indicator, Backspace button)
+                // Status bar row (RAD/DEG, Size controls, Memory indicator, Backspace button)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         AssistChip(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -257,6 +270,57 @@ fun DisplayPanel(
                             border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                             modifier = Modifier.testTag("deg_rad_chip")
                         )
+
+                        // Top Display Size Adjustment Controls (- / + height)
+                        if (onIncreaseHeight != null || onDecreaseHeight != null) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+                                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                ) {
+                                    if (onDecreaseHeight != null) {
+                                        Text(
+                                            text = "-",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 14.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier
+                                                .clickable {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    onDecreaseHeight()
+                                                }
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                .testTag("display_size_decrease_btn")
+                                        )
+                                    }
+                                    Text(
+                                        text = "${effectiveMinHeightDp}dp",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (onIncreaseHeight != null) {
+                                        Text(
+                                            text = "+",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 14.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier
+                                                .clickable {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    onIncreaseHeight()
+                                                }
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                .testTag("display_size_increase_btn")
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
                         if (memoryValue != 0.0) {
                             AssistChip(
@@ -526,22 +590,34 @@ fun DisplayPanel(
                                 modifier = Modifier.padding(end = 4.dp)
                             )
                         }
-                        AnimatedContent(
-                            targetState = displayResult,
-                            transitionSpec = {
-                                (scaleIn(
-                                    initialScale = 0.8f,
-                                    animationSpec = spring(
-                                        stiffness = Spring.StiffnessMedium,
-                                        dampingRatio = Spring.DampingRatioMediumBouncy
-                                    )
-                                ) + slideInVertically { height -> height / 2 } + fadeIn()) togetherWith
-                                        (scaleOut(targetScale = 1.1f) + slideOutVertically { height -> -height / 2 } + fadeOut())
-                            },
-                            label = "preview_result_animation"
-                        ) { animatedResult ->
+                        if (livePreviewAnimEnabled) {
+                            AnimatedContent(
+                                targetState = displayResult,
+                                transitionSpec = {
+                                    (scaleIn(
+                                        initialScale = 0.8f,
+                                        animationSpec = spring(
+                                            stiffness = Spring.StiffnessMedium,
+                                            dampingRatio = Spring.DampingRatioMediumBouncy
+                                        )
+                                    ) + slideInVertically { height -> height / 2 } + fadeIn()) togetherWith
+                                            (scaleOut(targetScale = 1.1f) + slideOutVertically { height -> -height / 2 } + fadeOut())
+                                },
+                                label = "preview_result_animation"
+                            ) { animatedResult ->
+                                Text(
+                                    text = animatedResult,
+                                    fontSize = previewTextSize,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = resultTextColor,
+                                    textAlign = textAlignment,
+                                    modifier = Modifier.testTag("preview_result_text")
+                                )
+                            }
+                        } else {
                             Text(
-                                text = animatedResult,
+                                text = displayResult,
                                 fontSize = previewTextSize,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,

@@ -9,15 +9,10 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
-# Automatically cancels previous in-progress runs on the same branch when new commits are pushed
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     name: Build Debug APK
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
 
     permissions:
       contents: write

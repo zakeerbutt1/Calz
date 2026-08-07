@@ -17,19 +17,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.widget.Toast
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.History
@@ -38,12 +43,16 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Reorder
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -134,11 +143,26 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
     val lockKeypadHeight by viewModel.lockKeypadHeight.collectAsStateWithLifecycle()
     val hasUserCustomDefaults by viewModel.hasUserCustomDefaults.collectAsStateWithLifecycle()
 
+    val livePreviewAnimEnabled by viewModel.livePreviewAnimEnabled.collectAsStateWithLifecycle()
+    val livePreviewAnimStyle by viewModel.livePreviewAnimStyle.collectAsStateWithLifecycle()
+    val historyGridlinesEnabled by viewModel.historyGridlinesEnabled.collectAsStateWithLifecycle()
+    val adaptiveDisplayResizing by viewModel.adaptiveDisplayResizing.collectAsStateWithLifecycle()
+    val adaptiveThemeEnabled by viewModel.adaptiveThemeEnabled.collectAsStateWithLifecycle()
+    val themeContrastMode by viewModel.themeContrastMode.collectAsStateWithLifecycle()
+
     var activeSubPage by remember { mutableStateOf<SettingsSubPage?>(null) }
     var showPinDialog by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
     var showClearConfirm by remember { mutableStateOf(false) }
+
+    var showExportDialog by remember { mutableStateOf(false) }
+    var showImportDialog by remember { mutableStateOf(false) }
+    var exportJsonText by remember { mutableStateOf("") }
+    var importJsonInput by remember { mutableStateOf("") }
+
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
 
     val scrollState = rememberScrollState()
 
@@ -296,6 +320,90 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                                 checked = showLivePreview,
                                 onCheckedChange = { viewModel.setShowLivePreview(it) },
                                 modifier = Modifier.testTag("live_preview_switch")
+                            )
+                        }
+
+                        // Customize Live Preview Animation (Default OFF)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Live Preview Animation", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Animate result numbers in live preview (Default OFF for instant response)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = livePreviewAnimEnabled,
+                                onCheckedChange = { viewModel.setLivePreviewAnimEnabled(it) },
+                                modifier = Modifier.testTag("live_preview_anim_switch")
+                            )
+                        }
+
+                        // Adaptive Display Resizing
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Adaptive Display Resizing", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Automatically expands display panel height for long expressions",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = adaptiveDisplayResizing,
+                                onCheckedChange = { viewModel.setAdaptiveDisplayResizing(it) },
+                                modifier = Modifier.testTag("adaptive_display_resizing_switch")
+                            )
+                        }
+
+                        // Adaptive Color System
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Adaptive Color System", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Dynamically balances background contrast & dynamic primary accents",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = adaptiveThemeEnabled,
+                                onCheckedChange = { viewModel.setAdaptiveThemeEnabled(it) },
+                                modifier = Modifier.testTag("adaptive_theme_switch")
+                            )
+                        }
+
+                        // History Ledger Gridlines
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("History Ledger Gridlines", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Display horizontal gridlines & card borders in calculation history",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = historyGridlinesEnabled,
+                                onCheckedChange = { viewModel.setHistoryGridlinesEnabled(it) },
+                                modifier = Modifier.testTag("history_gridlines_switch")
                             )
                         }
 
@@ -1117,6 +1225,57 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                     }
                 }
 
+                // Section 4: Backup & Configuration Export
+                Text(
+                    text = "Backup & Export",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        SettingsItemRow(
+                            icon = Icons.Default.FileDownload,
+                            title = "Export Settings (JSON)",
+                            subtitle = "Export current configuration & layout preferences to JSON",
+                            showChevron = true
+                        ) {
+                            exportJsonText = viewModel.exportSettingsJson()
+                            showExportDialog = true
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                        SettingsItemRow(
+                            icon = Icons.Default.FileUpload,
+                            title = "Import Settings (JSON)",
+                            subtitle = "Restore layout, theme, and animation preferences from JSON",
+                            showChevron = true
+                        ) {
+                            importJsonInput = ""
+                            showImportDialog = true
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+
+                        SettingsItemRow(
+                            icon = Icons.Default.RestartAlt,
+                            title = "Reset All Settings",
+                            subtitle = "Restore factory default themes and layout configurations",
+                            showChevron = false
+                        ) {
+                            viewModel.resetAllSettings()
+                            Toast.makeText(context, "Settings reset to factory defaults", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+
                 // App Info Box
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -1204,6 +1363,102 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Export Settings Dialog
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text("Export Settings (JSON)") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your current application configuration JSON:")
+                    OutlinedTextField(
+                        value = exportJsonText,
+                        onValueChange = {},
+                        readOnly = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        singleLine = false
+                    )
+                }
+            },
+            confirmButton = {
+                ElevatedButton(
+                    onClick = {
+                        clipboardManager.setText(AnnotatedString(exportJsonText))
+                        Toast.makeText(context, "Copied JSON settings to clipboard!", Toast.LENGTH_SHORT).show()
+                        showExportDialog = false
+                    }
+                ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Copy to Clipboard")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExportDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+
+    // Import Settings Dialog
+    if (showImportDialog) {
+        var importError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { showImportDialog = false },
+            title = { Text("Import Settings (JSON)") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Paste custom configuration JSON below to apply settings:")
+                    OutlinedTextField(
+                        value = importJsonInput,
+                        onValueChange = {
+                            importJsonInput = it
+                            importError = null
+                        },
+                        placeholder = { Text("{\n  \"theme_preset\": \"LIQUID_GLASS\",\n  ...\n}") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        singleLine = false,
+                        isError = importError != null
+                    )
+                    importError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                ElevatedButton(
+                    onClick = {
+                        if (importJsonInput.isBlank()) {
+                            importError = "Please paste a valid JSON string."
+                        } else {
+                            val success = viewModel.importSettingsFromJson(importJsonInput)
+                            if (success) {
+                                Toast.makeText(context, "Settings imported & applied successfully!", Toast.LENGTH_SHORT).show()
+                                showImportDialog = false
+                            } else {
+                                importError = "Invalid JSON structure. Please check syntax."
+                            }
+                        }
+                    }
+                ) {
+                    Icon(Icons.Default.FileUpload, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Apply Settings")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImportDialog = false }) {
                     Text("Cancel")
                 }
             }
