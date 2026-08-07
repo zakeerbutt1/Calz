@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Tune
+import com.example.ui.components.SwipeAndHistoryCustomizationSheet
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -78,10 +80,16 @@ fun HistoryScreen(
     onInsertToCalc: (String) -> Unit
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
+    var showCustomizationSheet by remember { mutableStateOf(false) }
     var entryForEditingNote by remember { mutableStateOf<CalculationEntity?>(null) }
     var selectedItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
 
     val historyGridlinesEnabled by viewModel.historyGridlinesEnabled.collectAsStateWithLifecycle()
+    val swipeLeftAction by viewModel.historySwipeLeftAction.collectAsStateWithLifecycle()
+    val swipeRightAction by viewModel.historySwipeRightAction.collectAsStateWithLifecycle()
+    val gridlineStyle by viewModel.calcHistoryGridlineStyle.collectAsStateWithLifecycle()
+    val itemSpacingDp by viewModel.calcHistoryItemSpacingDp.collectAsStateWithLifecycle()
+    val maxItemsCount by viewModel.calcHistoryMaxItemsCount.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -134,6 +142,16 @@ fun HistoryScreen(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { showCustomizationSheet = true },
+                    modifier = Modifier.testTag("customize_history_swipe_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = "Customize Swipe & Bar",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
                 IconButton(
                     onClick = { viewModel.setHistoryGridlinesEnabled(!historyGridlinesEnabled) },
                     modifier = Modifier.testTag("toggle_gridlines_btn")
@@ -200,6 +218,8 @@ fun HistoryScreen(
                     HistoryItemCard(
                         entry = item,
                         showGridlines = historyGridlinesEnabled,
+                        swipeLeftAction = swipeLeftAction,
+                        swipeRightAction = swipeRightAction,
                         onToggleFavorite = { viewModel.toggleFavorite(item) },
                         onEditNote = { entryForEditingNote = item },
                         onDelete = { viewModel.deleteHistoryEntry(item) },
@@ -218,6 +238,19 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+
+    // Customization Sheet
+    if (showCustomizationSheet) {
+        SwipeAndHistoryCustomizationSheet(
+            viewModel = viewModel,
+            swipeLeftAction = swipeLeftAction,
+            swipeRightAction = swipeRightAction,
+            gridlineStyle = gridlineStyle,
+            itemSpacingDp = itemSpacingDp,
+            maxItemsCount = maxItemsCount,
+            onDismiss = { showCustomizationSheet = false }
+        )
     }
 
     // Action Modal Sheet (Apply Result, Apply Equation, Copy Result, Copy)
@@ -289,6 +322,8 @@ fun HistoryScreen(
 fun HistoryItemCard(
     entry: CalculationEntity,
     showGridlines: Boolean = true,
+    swipeLeftAction: String = "DELETE",
+    swipeRightAction: String = "INSERT",
     onToggleFavorite: () -> Unit,
     onEditNote: () -> Unit,
     onDelete: () -> Unit,
@@ -299,35 +334,105 @@ fun HistoryItemCard(
     val df = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
     val dateStr = remember(entry.timestamp) { df.format(Date(entry.timestamp)) }
 
+    fun handleAction(actionKey: String) {
+        when (actionKey) {
+            "DELETE" -> onDelete()
+            "COPY" -> onCopyResult()
+            "INSERT" -> onInsertToCalc()
+            "FAVORITE" -> onToggleFavorite()
+            "NOTE" -> onEditNote()
+            else -> onDelete()
+        }
+    }
+
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
-            if (dismissValue == SwipeToDismissBoxValue.EndToStart || dismissValue == SwipeToDismissBoxValue.StartToEnd) {
-                onDelete()
-                true
-            } else false
+            when (dismissValue) {
+                SwipeToDismissBoxValue.EndToStart -> {
+                    handleAction(swipeLeftAction)
+                    true
+                }
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    handleAction(swipeRightAction)
+                    true
+                }
+                else -> false
+            }
         }
     )
 
     SwipeToDismissBox(
         state = dismissState,
         backgroundContent = {
-            val isSwiping = dismissState.targetValue != SwipeToDismissBoxValue.Settled
+            val direction = dismissState.dismissDirection
+            val targetValue = dismissState.targetValue
+            val isSwiping = targetValue != SwipeToDismissBoxValue.Settled
+
+            val isLeftSwipe = targetValue == SwipeToDismissBoxValue.EndToStart || direction == SwipeToDismissBoxValue.EndToStart
+            val activeAction = if (isLeftSwipe) swipeLeftAction else swipeRightAction
+
+            val (bgColor, icon, label, tint) = when (activeAction) {
+                "DELETE" -> Quadruple(
+                    MaterialTheme.colorScheme.errorContainer,
+                    Icons.Default.Delete,
+                    "Delete",
+                    MaterialTheme.colorScheme.onErrorContainer
+                )
+                "COPY" -> Quadruple(
+                    MaterialTheme.colorScheme.primaryContainer,
+                    Icons.Default.ContentCopy,
+                    "Copy Result",
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                "INSERT" -> Quadruple(
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    Icons.Default.Input,
+                    "Insert to Calc",
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                "FAVORITE" -> Quadruple(
+                    MaterialTheme.colorScheme.tertiaryContainer,
+                    Icons.Default.Star,
+                    "Favorite",
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                "NOTE" -> Quadruple(
+                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                    Icons.Default.Edit,
+                    "Edit Note",
+                    MaterialTheme.colorScheme.primary
+                )
+                else -> Quadruple(
+                    MaterialTheme.colorScheme.errorContainer,
+                    Icons.Default.Delete,
+                    "Delete",
+                    MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        color = if (isSwiping) MaterialTheme.colorScheme.errorContainer else Color.Transparent,
+                        color = if (isSwiping) bgColor else Color.Transparent,
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterEnd
+                contentAlignment = if (isLeftSwipe) Alignment.CenterEnd else Alignment.CenterStart
             ) {
                 if (isSwiping) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete",
-                        tint = MaterialTheme.colorScheme.onErrorContainer
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (!isLeftSwipe) {
+                            Icon(imageVector = icon, contentDescription = label, tint = tint)
+                            Text(text = label, color = tint, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        } else {
+                            Text(text = label, color = tint, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Icon(imageVector = icon, contentDescription = label, tint = tint)
+                        }
+                    }
                 }
             }
         },
@@ -441,3 +546,5 @@ fun HistoryItemCard(
 }
 
 private fun String?.isNull_or_blank(): Boolean = this.isNullOrBlank()
+
+private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

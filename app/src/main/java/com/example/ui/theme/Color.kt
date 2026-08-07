@@ -137,3 +137,23 @@ val SunsetAmber = Color(0xFFFF9100)
 val SunsetCoral = Color(0xFFFF3D00)
 val SunsetBackground = Color(0xFF1C1310)
 val SunsetSurface = Color(0xFF2A1C18)
+
+// ============================================================================
+// 11. AURORA VIVID (VIBRANT EMERALD & VIOLET) PALETTE
+// ============================================================================
+val AuroraBackground = Color(0xFF08141B)
+val AuroraSurface = Color(0xFF0F232E)
+val AuroraPrimary = Color(0xFF00E6A8) // Electric Emerald
+val AuroraSecondary = Color(0xFF9D4EDD) // Vivid Violet Glow
+val AuroraTertiary = Color(0xFFFF007F) // Electric Magenta
+val AuroraText = Color(0xFFE0F7FA)
+
+// ============================================================================
+// 12. SUNSET GOLD (AMBER & GOLD LUXE) PALETTE
+// ============================================================================
+val SunsetGoldBackground = Color(0xFF18120B)
+val SunsetGoldSurface = Color(0xFF281E15)
+val SunsetGoldPrimary = Color(0xFFFFB703) // Gold Amber
+val SunsetGoldSecondary = Color(0xFFFB8500) // Vivid Orange
+val SunsetGoldTertiary = Color(0xFFE63946) // Ruby
+val SunsetGoldText = Color(0xFFFFF3E0)

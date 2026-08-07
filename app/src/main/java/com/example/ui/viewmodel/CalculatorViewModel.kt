@@ -133,9 +133,31 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _livePreviewAnimStyle = MutableStateFlow(prefs.getString("live_preview_anim_style", "SLIDE") ?: "SLIDE")
     val livePreviewAnimStyle: StateFlow<String> = _livePreviewAnimStyle.asStateFlow()
 
-    // --- HISTORY GRIDLINES ---
+    // --- HISTORY GRIDLINES & SWIPE ACTIONS ---
     private val _historyGridlinesEnabled = MutableStateFlow(prefs.getBoolean("history_gridlines_enabled", true))
     val historyGridlinesEnabled: StateFlow<Boolean> = _historyGridlinesEnabled.asStateFlow()
+
+    private val _historySwipeLeftAction = MutableStateFlow(prefs.getString("history_swipe_left_action", "DELETE") ?: "DELETE")
+    val historySwipeLeftAction: StateFlow<String> = _historySwipeLeftAction.asStateFlow()
+
+    private val _historySwipeRightAction = MutableStateFlow(prefs.getString("history_swipe_right_action", "INSERT") ?: "INSERT")
+    val historySwipeRightAction: StateFlow<String> = _historySwipeRightAction.asStateFlow()
+
+    // --- CALC SECTION HISTORY BAR CUSTOMIZATION ---
+    private val _calcHistoryGridlineStyle = MutableStateFlow(prefs.getString("calc_history_gridline_style", "SOLID") ?: "SOLID")
+    val calcHistoryGridlineStyle: StateFlow<String> = _calcHistoryGridlineStyle.asStateFlow()
+
+    private val _calcHistoryItemSpacingDp = MutableStateFlow(prefs.getInt("calc_history_item_spacing_dp", 6))
+    val calcHistoryItemSpacingDp: StateFlow<Int> = _calcHistoryItemSpacingDp.asStateFlow()
+
+    private val _calcHistoryMaxItemsCount = MutableStateFlow(prefs.getInt("calc_history_max_items_count", 3))
+    val calcHistoryMaxItemsCount: StateFlow<Int> = _calcHistoryMaxItemsCount.asStateFlow()
+
+    private val _calcHistoryIsAdaptive = MutableStateFlow(prefs.getBoolean("calc_history_is_adaptive", true))
+    val calcHistoryIsAdaptive: StateFlow<Boolean> = _calcHistoryIsAdaptive.asStateFlow()
+
+    private val _calcHistoryExpanded = MutableStateFlow(false)
+    val calcHistoryExpanded: StateFlow<Boolean> = _calcHistoryExpanded.asStateFlow()
 
     // --- ADAPTIVE DISPLAY RESIZING ---
     private val _adaptiveDisplayResizing = MutableStateFlow(prefs.getBoolean("adaptive_display_resizing", true))
@@ -958,6 +980,44 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     // --- NEW FEATURE SETTERS & UTILITIES ---
 
+    fun setHistorySwipeLeftAction(action: String) {
+        _historySwipeLeftAction.value = action
+        prefs.edit().putString("history_swipe_left_action", action).apply()
+    }
+
+    fun setHistorySwipeRightAction(action: String) {
+        _historySwipeRightAction.value = action
+        prefs.edit().putString("history_swipe_right_action", action).apply()
+    }
+
+    fun setCalcHistoryGridlineStyle(style: String) {
+        _calcHistoryGridlineStyle.value = style
+        prefs.edit().putString("calc_history_gridline_style", style).apply()
+    }
+
+    fun setCalcHistoryItemSpacingDp(spacingDp: Int) {
+        _calcHistoryItemSpacingDp.value = spacingDp
+        prefs.edit().putInt("calc_history_item_spacing_dp", spacingDp).apply()
+    }
+
+    fun setCalcHistoryMaxItemsCount(count: Int) {
+        _calcHistoryMaxItemsCount.value = count
+        prefs.edit().putInt("calc_history_max_items_count", count).apply()
+    }
+
+    fun setCalcHistoryIsAdaptive(isAdaptive: Boolean) {
+        _calcHistoryIsAdaptive.value = isAdaptive
+        prefs.edit().putBoolean("calc_history_is_adaptive", isAdaptive).apply()
+    }
+
+    fun setCalcHistoryExpanded(expanded: Boolean) {
+        _calcHistoryExpanded.value = expanded
+    }
+
+    fun toggleCalcHistoryExpanded() {
+        _calcHistoryExpanded.value = !_calcHistoryExpanded.value
+    }
+
     fun setLivePreviewAnimEnabled(enabled: Boolean) {
         _livePreviewAnimEnabled.value = enabled
         prefs.edit().putBoolean("live_preview_anim_enabled", enabled).apply()
@@ -1023,6 +1083,12 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         json.put("live_preview_anim_enabled", livePreviewAnimEnabled.value)
         json.put("live_preview_anim_style", livePreviewAnimStyle.value)
         json.put("history_gridlines_enabled", historyGridlinesEnabled.value)
+        json.put("history_swipe_left_action", historySwipeLeftAction.value)
+        json.put("history_swipe_right_action", historySwipeRightAction.value)
+        json.put("calc_history_gridline_style", calcHistoryGridlineStyle.value)
+        json.put("calc_history_item_spacing_dp", calcHistoryItemSpacingDp.value)
+        json.put("calc_history_max_items_count", calcHistoryMaxItemsCount.value)
+        json.put("calc_history_is_adaptive", calcHistoryIsAdaptive.value)
         json.put("adaptive_display_resizing", adaptiveDisplayResizing.value)
         json.put("adaptive_theme_enabled", adaptiveThemeEnabled.value)
         json.put("theme_contrast_mode", themeContrastMode.value)
@@ -1059,6 +1125,12 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             if (json.has("live_preview_anim_enabled")) setLivePreviewAnimEnabled(json.getBoolean("live_preview_anim_enabled"))
             if (json.has("live_preview_anim_style")) setLivePreviewAnimStyle(json.getString("live_preview_anim_style"))
             if (json.has("history_gridlines_enabled")) setHistoryGridlinesEnabled(json.getBoolean("history_gridlines_enabled"))
+            if (json.has("history_swipe_left_action")) setHistorySwipeLeftAction(json.getString("history_swipe_left_action"))
+            if (json.has("history_swipe_right_action")) setHistorySwipeRightAction(json.getString("history_swipe_right_action"))
+            if (json.has("calc_history_gridline_style")) setCalcHistoryGridlineStyle(json.getString("calc_history_gridline_style"))
+            if (json.has("calc_history_item_spacing_dp")) setCalcHistoryItemSpacingDp(json.getInt("calc_history_item_spacing_dp"))
+            if (json.has("calc_history_max_items_count")) setCalcHistoryMaxItemsCount(json.getInt("calc_history_max_items_count"))
+            if (json.has("calc_history_is_adaptive")) setCalcHistoryIsAdaptive(json.getBoolean("calc_history_is_adaptive"))
             if (json.has("adaptive_display_resizing")) setAdaptiveDisplayResizing(json.getBoolean("adaptive_display_resizing"))
             if (json.has("adaptive_theme_enabled")) setAdaptiveThemeEnabled(json.getBoolean("adaptive_theme_enabled"))
             if (json.has("theme_contrast_mode")) setThemeContrastMode(json.getString("theme_contrast_mode"))

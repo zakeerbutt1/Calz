@@ -272,6 +272,50 @@ val DualToneColorScheme = darkColorScheme(
     outlineVariant = Color(0xFF3A4575)
 )
 
+// 11. Aurora Vivid (Emerald & Violet Glow)
+val AuroraVividColorScheme = darkColorScheme(
+    primary = AuroraPrimary,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF004D38),
+    onPrimaryContainer = Color(0xFFA6FFDF),
+    secondary = AuroraSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF4A127A),
+    onSecondaryContainer = Color(0xFFE8C2FF),
+    tertiary = AuroraTertiary,
+    tertiaryContainer = Color(0xFF5E002C),
+    onTertiaryContainer = Color(0xFFFFC2DC),
+    background = AuroraBackground,
+    surface = AuroraSurface,
+    surfaceContainer = Color(0xFF142E3C),
+    surfaceContainerHigh = Color(0xFF1C3A4A),
+    surfaceContainerHighest = Color(0xFF26485A),
+    onSurface = AuroraText,
+    outlineVariant = Color(0xFF2A556B)
+)
+
+// 12. Sunset Gold (Amber & Gold Luxe)
+val SunsetGoldColorScheme = darkColorScheme(
+    primary = SunsetGoldPrimary,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF593E00),
+    onPrimaryContainer = Color(0xFFFFE08B),
+    secondary = SunsetGoldSecondary,
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFF612E00),
+    onSecondaryContainer = Color(0xFFFFD4B0),
+    tertiary = SunsetGoldTertiary,
+    tertiaryContainer = Color(0xFF570F16),
+    onTertiaryContainer = Color(0xFFFFC2C7),
+    background = SunsetGoldBackground,
+    surface = SunsetGoldSurface,
+    surfaceContainer = Color(0xFF35281C),
+    surfaceContainerHigh = Color(0xFF423223),
+    surfaceContainerHighest = Color(0xFF4F3D2B),
+    onSurface = SunsetGoldText,
+    outlineVariant = Color(0xFF5E4935)
+)
+
 // ============================================================================
 // ALL 10 THEME PRESETS LIST
 // ============================================================================
@@ -407,6 +451,36 @@ val AllCalculatorThemes = listOf(
         isDark = true,
         backgroundBrush = Brush.verticalGradient(
             colors = listOf(Color(0xFF14192E), Color(0xFF0B0E1A))
+        )
+    ),
+    CalculatorThemeStyle(
+        id = "AURORA_VIVID",
+        name = "Aurora Emerald & Violet",
+        subtitle = "Luminous emerald green & vibrant violet aurora glow",
+        tag = "Aurora",
+        colorScheme = AuroraVividColorScheme,
+        buttonShapeStyle = "SQUIRCLE",
+        displayCornerRadiusDp = 28,
+        keypadBtnCornerRadiusDp = 22,
+        keypadGridSpacingDp = 8,
+        isDark = true,
+        backgroundBrush = Brush.verticalGradient(
+            colors = listOf(Color(0xFF0A1D27), Color(0xFF040B0F))
+        )
+    ),
+    CalculatorThemeStyle(
+        id = "SUNSET_GOLD",
+        name = "Sunset Amber & Gold Luxe",
+        subtitle = "Warm rich amber gold with high contrast deep background",
+        tag = "Luxe Gold",
+        colorScheme = SunsetGoldColorScheme,
+        buttonShapeStyle = "ROUNDED",
+        displayCornerRadiusDp = 28,
+        keypadBtnCornerRadiusDp = 20,
+        keypadGridSpacingDp = 8,
+        isDark = true,
+        backgroundBrush = Brush.verticalGradient(
+            colors = listOf(Color(0xFF22180E), Color(0xFF0E0904))
         )
     )
 )

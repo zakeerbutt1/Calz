@@ -9,6 +9,14 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
+# Automatically cancels previous in-progress runs on the same branch when new commits are pushed
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx4g -XX:+UseG1GC' -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
+
 jobs:
   build:
     name: Build Debug APK
@@ -26,6 +34,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: 'gradle'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -61,7 +70,7 @@ jobs:
           fi
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleDebug --parallel --build-cache --no-daemon
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4

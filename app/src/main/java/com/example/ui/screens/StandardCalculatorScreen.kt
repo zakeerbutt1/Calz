@@ -66,8 +66,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.components.CalcButton
 import com.example.ui.components.CalcButtonType
+import com.example.ui.components.CalcSectionHistoryBar
 import com.example.ui.components.CalculationGuideSheet
 import com.example.ui.components.DisplayPanel
+import com.example.ui.components.SwipeAndHistoryCustomizationSheet
 import com.example.ui.components.ThemeSelectionBottomSheet
 import com.example.ui.viewmodel.CalculatorViewModel
 
@@ -80,7 +82,16 @@ fun StandardCalculatorScreen(
     var showCustomizeSheet by remember { mutableStateOf(false) }
     var showThemeStudioSheet by remember { mutableStateOf(false) }
     var showGuideSheet by remember { mutableStateOf(false) }
+    var showHistoryBarCustomizationSheet by remember { mutableStateOf(false) }
     var selectedHistoryItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
+
+    val calcHistoryGridlineStyle by viewModel.calcHistoryGridlineStyle.collectAsStateWithLifecycle()
+    val calcHistoryItemSpacingDp by viewModel.calcHistoryItemSpacingDp.collectAsStateWithLifecycle()
+    val calcHistoryMaxItemsCount by viewModel.calcHistoryMaxItemsCount.collectAsStateWithLifecycle()
+    val calcHistoryIsAdaptive by viewModel.calcHistoryIsAdaptive.collectAsStateWithLifecycle()
+    val calcHistoryExpanded by viewModel.calcHistoryExpanded.collectAsStateWithLifecycle()
+    val swipeLeftAction by viewModel.historySwipeLeftAction.collectAsStateWithLifecycle()
+    val swipeRightAction by viewModel.historySwipeRightAction.collectAsStateWithLifecycle()
 
     val expression by viewModel.expression.collectAsStateWithLifecycle()
     val textFieldValue by viewModel.textFieldValue.collectAsStateWithLifecycle()
@@ -352,62 +363,23 @@ fun StandardCalculatorScreen(
                         .weight(topWeight),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Top History Banner
+                    // Top History Banner (Adaptive, Gridlines, Custom Spacing, Expandable)
                     if (topHistoryBannerVisible && historyList.isNotEmpty()) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = if (compactView) 80.dp else 110.dp)
-                            .padding(bottom = 2.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        CalcSectionHistoryBar(
+                            historyList = historyList,
+                            maxItemsCount = calcHistoryMaxItemsCount,
+                            gridlineStyle = calcHistoryGridlineStyle,
+                            itemSpacingDp = calcHistoryItemSpacingDp,
+                            isAdaptive = calcHistoryIsAdaptive,
+                            isExpanded = calcHistoryExpanded,
+                            compactView = compactView,
+                            onToggleExpand = { viewModel.toggleCalcHistoryExpanded() },
+                            onSelectHistoryItem = { selectedHistoryItemForAction = it },
+                            onToggleFavorite = { viewModel.toggleFavorite(it) },
+                            onOpenBarSettings = { showHistoryBarCustomizationSheet = true },
+                            modifier = Modifier.padding(bottom = 2.dp)
                         )
-                    ) {
-                        LazyColumn(
-                            modifier = Modifier.padding(vertical = 2.dp, horizontal = 8.dp),
-                            reverseLayout = true
-                        ) {
-                            items(historyList.take(6)) { item ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { selectedHistoryItemForAction = item }
-                                        .padding(vertical = 2.dp, horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    IconButton(
-                                        onClick = { viewModel.toggleFavorite(item) },
-                                        modifier = Modifier.testTag("fav_item_${item.id}")
-                                    ) {
-                                        Icon(
-                                            imageVector = if (item.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                                            contentDescription = "Favorite",
-                                            tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                        )
-                                    }
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            text = item.expression,
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                            textAlign = TextAlign.End
-                                        )
-                                        Text(
-                                            text = item.result,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace,
-                                            textAlign = TextAlign.End,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
-                }
 
                 // Display
                 DisplayPanel(
@@ -1044,6 +1016,18 @@ fun StandardCalculatorScreen(
                 viewModel.setThemePreset(themeId)
             },
             onDismissRequest = { showThemeStudioSheet = false }
+        )
+    }
+
+    if (showHistoryBarCustomizationSheet) {
+        SwipeAndHistoryCustomizationSheet(
+            viewModel = viewModel,
+            swipeLeftAction = swipeLeftAction,
+            swipeRightAction = swipeRightAction,
+            gridlineStyle = calcHistoryGridlineStyle,
+            itemSpacingDp = calcHistoryItemSpacingDp,
+            maxItemsCount = calcHistoryMaxItemsCount,
+            onDismiss = { showHistoryBarCustomizationSheet = false }
         )
     }
 
