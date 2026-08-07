@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.History
@@ -77,6 +78,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.screens.CurrencyConverterScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.MatrixScreen
+import com.example.ui.screens.ScientificCalculatorScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StandardCalculatorScreen
 import com.example.ui.screens.UnitConverterScreen
@@ -109,7 +111,8 @@ class MainActivity : ComponentActivity() {
 }
 
 sealed class NavItem(val key: String, val title: String, val icon: ImageVector, val tag: String) {
-    object Calculator : NavItem("CALCULATOR", "Calc", Icons.Default.Calculate, "nav_calc")
+    object Calculator : NavItem("CALCULATOR", "Standard", Icons.Default.Calculate, "nav_calc")
+    object Scientific : NavItem("SCIENTIFIC", "Scientific", Icons.Default.Functions, "nav_scientific")
     object Currency : NavItem("CURRENCY", "Currency", Icons.Default.CurrencyExchange, "nav_currency")
     object Unit : NavItem("UNIT", "Unit", Icons.Default.Straighten, "nav_unit")
     object Matrix : NavItem("MATRIX", "Matrix", Icons.Default.GridOn, "nav_matrix")
@@ -117,7 +120,7 @@ sealed class NavItem(val key: String, val title: String, val icon: ImageVector, 
     object Settings : NavItem("SETTINGS", "Settings", Icons.Default.Settings, "nav_settings")
 
     companion object {
-        val allItems = listOf(Calculator, Currency, Unit, Matrix, History, Settings)
+        val allItems = listOf(Calculator, Scientific, Currency, Unit, Matrix, History, Settings)
         fun fromKey(key: String): NavItem = allItems.find { it.key == key } ?: Calculator
     }
 }
@@ -297,7 +300,8 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
                             Column {
                                 Text(
                                     text = when (currentScreen) {
-                                        NavItem.Calculator -> "Scientific Calculator"
+                                        NavItem.Calculator -> "Standard Calculator"
+                                        NavItem.Scientific -> "Scientific Calculator"
                                         NavItem.Currency -> "Realtime Currency (150+)"
                                         NavItem.Unit -> "Unit Converter"
                                         NavItem.Matrix -> "Matrix Operations"
@@ -459,6 +463,9 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
         ) {
             when (currentScreen) {
                 NavItem.Calculator -> StandardCalculatorScreen(
+                    viewModel = viewModel
+                )
+                NavItem.Scientific -> ScientificCalculatorScreen(
                     viewModel = viewModel
                 )
                 NavItem.Currency -> CurrencyConverterScreen(

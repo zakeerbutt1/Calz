@@ -181,7 +181,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     val hapticFeedbackEnabled: StateFlow<Boolean> = _hapticFeedbackEnabled.asStateFlow()
 
     // --- NAVIGATION CUSTOMIZATION SETTINGS ---
-    private val defaultTabList = listOf("CALCULATOR", "CURRENCY", "UNIT", "MATRIX", "HISTORY", "SETTINGS")
+    private val defaultTabList = listOf("CALCULATOR", "SCIENTIFIC", "CURRENCY", "UNIT", "MATRIX", "HISTORY", "SETTINGS")
     private val _tabOrder = MutableStateFlow(getSavedTabOrder())
     val tabOrder: StateFlow<List<String>> = _tabOrder.asStateFlow()
 
@@ -214,13 +214,22 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun getSavedTabOrder(): List<String> {
         val saved = prefs.getString("tab_order", null) ?: return defaultTabList
-        val list = saved.split(",").filter { it.isNotBlank() }
-        return if (list.size == defaultTabList.size) list else defaultTabList
+        val list = saved.split(",").filter { it.isNotBlank() }.toMutableList()
+        defaultTabList.forEach { tab ->
+            if (!list.contains(tab)) {
+                val idx = defaultTabList.indexOf(tab)
+                if (idx <= list.size) list.add(idx, tab) else list.add(tab)
+            }
+        }
+        return list
     }
 
     private fun getSavedEnabledTabs(): Set<String> {
         val saved = prefs.getStringSet("enabled_tabs", null)
-        return if (saved.isNullOrEmpty()) defaultTabList.toSet() else saved
+        if (saved.isNullOrEmpty()) return defaultTabList.toSet()
+        val set = saved.toMutableSet()
+        set.add("SCIENTIFIC")
+        return set
     }
 
     // --- STANDARD / SCIENTIFIC CALCULATOR STATE ---
@@ -320,6 +329,9 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val allRecentHistory: StateFlow<List<CalculationEntity>> = dao.getAllHistory()
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val trashList: StateFlow<List<CalculationEntity>> = dao.getTrashHistory()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -455,6 +467,28 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         if (eval is EvaluationResult.Success) {
             _memoryValue.value -= eval.rawValue
         }
+    }
+
+    fun memoryStore() {
+        val eval = MathEvaluator.evaluatePartial(_expression.value, _isDegreeMode.value)
+        if (eval is EvaluationResult.Success) {
+            _memoryValue.value = eval.rawValue
+        }
+    }
+
+    fun toggleSign() {
+        val expr = _expression.value
+        if (expr.isEmpty()) return
+        if (expr.startsWith("-")) {
+            val newExpr = expr.substring(1)
+            _expression.value = newExpr
+            _textFieldValue.value = TextFieldValue(text = newExpr, selection = TextRange(newExpr.length))
+        } else {
+            val newExpr = "-($expr)"
+            _expression.value = newExpr
+            _textFieldValue.value = TextFieldValue(text = newExpr, selection = TextRange(newExpr.length))
+        }
+        updatePreview()
     }
 
     private fun updatePreview() {

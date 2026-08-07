@@ -78,7 +78,6 @@ import com.example.ui.viewmodel.CalculatorViewModel
 fun StandardCalculatorScreen(
     viewModel: CalculatorViewModel
 ) {
-    var isScientificExpanded by remember { mutableStateOf(false) }
     var showCustomizeSheet by remember { mutableStateOf(false) }
     var showThemeStudioSheet by remember { mutableStateOf(false) }
     var showGuideSheet by remember { mutableStateOf(false) }
@@ -101,7 +100,7 @@ fun StandardCalculatorScreen(
     val isInvMode by viewModel.isInvMode.collectAsStateWithLifecycle()
 
     val topHistoryBannerVisible by viewModel.topHistoryBannerVisible.collectAsStateWithLifecycle()
-    val historyList by viewModel.historyList.collectAsStateWithLifecycle()
+    val historyList by viewModel.allRecentHistory.collectAsStateWithLifecycle()
     val compactView by viewModel.compactView.collectAsStateWithLifecycle()
     val btnShape by viewModel.btnShape.collectAsStateWithLifecycle()
     val displayFontSize by viewModel.displayFontSize.collectAsStateWithLifecycle()
@@ -188,18 +187,9 @@ fun StandardCalculatorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(
-                            onClick = { isScientificExpanded = !isScientificExpanded },
-                            modifier = Modifier.testTag("toggle_scientific_btn")
-                        ) {
-                            Icon(Icons.Default.Functions, contentDescription = "Scientific")
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (isScientificExpanded) "Hide Scientific" else "Scientific Keypad")
-                        }
-
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { showGuideSheet = true }) {
                                 Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Guide", tint = MaterialTheme.colorScheme.primary)
@@ -209,67 +199,6 @@ fun StandardCalculatorScreen(
                             }
                             IconButton(onClick = { viewModel.onDeleteChar() }) {
                                 Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-
-                    // Scientific Keys Panel
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .padding(6.dp)
-                                .fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            // Row 1: Memory
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                CalcButton("MC", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memoryClear() }
-                                CalcButton("MR", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memoryRecall() }
-                                CalcButton("M+", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memoryAdd() }
-                                CalcButton("M-", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.memorySubtract() }
-                                CalcButton(if (isInvMode) "INV" else "inv", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.toggleInvMode() }
-                            }
-                            // Row 2: Trig
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                val sinLabel = if (isInvMode) "asin" else "sin"
-                                val cosLabel = if (isInvMode) "acos" else "cos"
-                                val tanLabel = if (isInvMode) "atan" else "tan"
-
-                                CalcButton(sinLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("$sinLabel(") }
-                                CalcButton(cosLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("$cosLabel(") }
-                                CalcButton(tanLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("$tanLabel(") }
-                                CalcButton("ln", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("ln(") }
-                                CalcButton("log", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("log(") }
-                            }
-                            // Row 3: Math functions
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                CalcButton("√", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("sqrt(") }
-                                CalcButton("^", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("^") }
-                                CalcButton("!", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("!") }
-                                CalcButton("π", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("π") }
-                                CalcButton("e", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = true, btnShape = btnShape) { viewModel.onAppendInput("e") }
                             }
                         }
                     }
@@ -414,18 +343,9 @@ fun StandardCalculatorScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
-                        onClick = { isScientificExpanded = !isScientificExpanded },
-                        modifier = Modifier.testTag("toggle_scientific_btn")
-                    ) {
-                        Icon(Icons.Default.Functions, contentDescription = "Scientific")
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (isScientificExpanded) "Hide Scientific" else "Scientific Keypad")
-                    }
-
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { showGuideSheet = true },
@@ -461,75 +381,7 @@ fun StandardCalculatorScreen(
                         }
                     }
                 }
-
-                // Scientific Panel (Expandable)
-                AnimatedVisibility(
-                    visible = isScientificExpanded,
-                    enter = expandVertically(),
-                    exit = shrinkVertically()
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            val sciRowH = if (compactView) 36.dp else 42.dp
-                            // Row 1: Memory & Inv
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(sciRowH),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                CalcButton("MC", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memoryClear() }
-                                CalcButton("MR", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memoryRecall() }
-                                CalcButton("M+", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memoryAdd() }
-                                CalcButton("M-", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.memorySubtract() }
-                                CalcButton(if (isInvMode) "INV" else "inv", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.toggleInvMode() }
-                            }
-
-                            // Row 2: Trig Functions
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(sciRowH),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                val sinLabel = if (isInvMode) "asin" else "sin"
-                                val cosLabel = if (isInvMode) "acos" else "cos"
-                                val tanLabel = if (isInvMode) "atan" else "tan"
-
-                                CalcButton(sinLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("$sinLabel(") }
-                                CalcButton(cosLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("$cosLabel(") }
-                                CalcButton(tanLabel, CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("$tanLabel(") }
-                                CalcButton("ln", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("ln(") }
-                                CalcButton("log", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("log(") }
-                            }
-
-                            // Row 3: Math functions & Constants
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(sciRowH),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                CalcButton("√", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("sqrt(") }
-                                CalcButton("^", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("^") }
-                                CalcButton("!", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("!") }
-                                CalcButton("π", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("π") }
-                                CalcButton("e", CalcButtonType.SCIENTIFIC, Modifier.weight(1f), isCompact = compactView, btnShape = btnShape) { viewModel.onAppendInput("e") }
-                            }
-                        }
-                    }
-                }
-
-                }
+            }
 
                 // Standard Keypad Column - auto-resizing via weight & horizontal padding
                 Column(

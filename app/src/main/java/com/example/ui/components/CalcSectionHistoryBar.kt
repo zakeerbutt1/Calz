@@ -110,8 +110,6 @@ fun CalcSectionHistoryBar(
     onOpenBarSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (historyList.isEmpty()) return
-
     val displayedList = if (isExpanded) historyList.take(15) else historyList.take(maxItemsCount.coerceIn(1, 10))
 
     Card(
@@ -120,7 +118,7 @@ fun CalcSectionHistoryBar(
             .animateContentSize()
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, dragAmount ->
-                    if (dragAmount > 15f && !isExpanded) {
+                    if (dragAmount > 15f && !isExpanded && historyList.isNotEmpty()) {
                         onToggleExpand()
                     } else if (dragAmount < -15f && isExpanded) {
                         onToggleExpand()
@@ -139,7 +137,7 @@ fun CalcSectionHistoryBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onToggleExpand() }
+                    .clickable { if (historyList.isNotEmpty()) onToggleExpand() }
                     .padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -189,19 +187,21 @@ fun CalcSectionHistoryBar(
                             modifier = Modifier.height(16.dp)
                         )
                     }
-                    IconButton(
-                        onClick = onToggleExpand,
-                        modifier = Modifier
-                            .height(28.dp)
-                            .width(28.dp)
-                            .testTag("toggle_expand_history_bar_btn")
-                    ) {
-                        Icon(
-                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                            contentDescription = if (isExpanded) "Collapse History" else "Swipe Down or Tap to Expand",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.height(20.dp)
-                        )
+                    if (historyList.isNotEmpty()) {
+                        IconButton(
+                            onClick = onToggleExpand,
+                            modifier = Modifier
+                                .height(28.dp)
+                                .width(28.dp)
+                                .testTag("toggle_expand_history_bar_btn")
+                        ) {
+                            Icon(
+                                imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                contentDescription = if (isExpanded) "Collapse History" else "Swipe Down or Tap to Expand",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.height(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -210,72 +210,84 @@ fun CalcSectionHistoryBar(
 
             Spacer(modifier = Modifier.height(itemSpacingDp.dp.coerceIn(2.dp, 16.dp)))
 
-            // History Items List
-            val maxHeightDp = if (isExpanded) 220.dp else if (compactView) 85.dp else (maxItemsCount * 36 + 10).dp.coerceIn(70.dp, 160.dp)
+            if (historyList.isEmpty()) {
+                Text(
+                    text = "No recent calculations. Perform a calculation to see history here.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp, horizontal = 4.dp),
+                    textAlign = TextAlign.Center
+                )
+            } else {
+                // History Items List
+                val maxHeightDp = if (isExpanded) 220.dp else if (compactView) 85.dp else (maxItemsCount * 36 + 10).dp.coerceIn(70.dp, 160.dp)
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = maxHeightDp),
-                reverseLayout = !isExpanded,
-                verticalArrangement = Arrangement.spacedBy(itemSpacingDp.dp)
-            ) {
-                itemsIndexed(displayedList, key = { _, item -> item.id }) { index, item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onSelectHistoryItem(item) }
-                            .padding(vertical = 3.dp, horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { onToggleFavorite(item) },
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxHeightDp),
+                    reverseLayout = !isExpanded,
+                    verticalArrangement = Arrangement.spacedBy(itemSpacingDp.dp)
+                ) {
+                    itemsIndexed(displayedList, key = { _, item -> item.id }) { index, item ->
+                        Row(
                             modifier = Modifier
-                                .height(26.dp)
-                                .width(26.dp)
-                                .testTag("fav_item_${item.id}")
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onSelectHistoryItem(item) }
+                                .padding(vertical = 3.dp, horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = if (item.isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                                contentDescription = "Favorite",
-                                tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                modifier = Modifier.height(16.dp)
-                            )
+                            IconButton(
+                                onClick = { onToggleFavorite(item) },
+                                modifier = Modifier
+                                    .height(26.dp)
+                                    .width(26.dp)
+                                    .testTag("fav_item_${item.id}")
+                            ) {
+                                Icon(
+                                    imageVector = if (item.isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                                    contentDescription = "Favorite",
+                                    tint = if (item.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                    modifier = Modifier.height(16.dp)
+                                )
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                modifier = Modifier.weight(1f).padding(start = 6.dp)
+                            ) {
+                                Text(
+                                    text = item.expression,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                                    textAlign = TextAlign.End
+                                )
+                                Text(
+                                    text = item.result,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.End,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
 
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            modifier = Modifier.weight(1f).padding(start = 6.dp)
-                        ) {
-                            Text(
-                                text = item.expression,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                                textAlign = TextAlign.End
-                            )
-                            Text(
-                                text = item.result,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.End,
-                                color = MaterialTheme.colorScheme.onSurface
+                        if (index < displayedList.size - 1 && gridlineStyle != "NONE") {
+                            CustomHistoryGridline(
+                                style = gridlineStyle,
+                                modifier = Modifier.padding(vertical = (itemSpacingDp / 2).dp.coerceIn(1.dp, 6.dp)),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                             )
                         }
-                    }
-
-                    if (index < displayedList.size - 1 && gridlineStyle != "NONE") {
-                        CustomHistoryGridline(
-                            style = gridlineStyle,
-                            modifier = Modifier.padding(vertical = (itemSpacingDp / 2).dp.coerceIn(1.dp, 6.dp)),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                        )
                     }
                 }
             }
