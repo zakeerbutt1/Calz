@@ -11,18 +11,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,9 +44,9 @@ fun SwipeAndHistoryCustomizationSheet(
     viewModel: CalculatorViewModel,
     swipeLeftAction: String,
     swipeRightAction: String,
-    gridlineStyle: String,
-    itemSpacingDp: Int,
-    maxItemsCount: Int,
+    gridlinesEnabled: Boolean,
+    historyDeletionLocked: Boolean,
+    onOpenRecycleBin: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -74,12 +81,85 @@ fun SwipeAndHistoryCustomizationSheet(
 
             HorizontalDivider()
 
-            // SECTION 1: SWIPE ACTIONS
+            // SECTION 1: HISTORY DELETION LOCK & RECYCLE BIN
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = if (historyDeletionLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                        contentDescription = "Lock History Deletion",
+                        tint = if (historyDeletionLocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text("Lock History Deletion", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = if (historyDeletionLocked) "Prevent accidental deletion of history" else "Deletion allowed",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = historyDeletionLocked,
+                    onCheckedChange = { viewModel.setHistoryDeletionLocked(it) },
+                    modifier = Modifier.testTag("lock_history_deletion_switch")
+                )
+            }
+
+            // Shortcut to Recycle Bin
+            ElevatedButton(
+                onClick = {
+                    onDismiss()
+                    onOpenRecycleBin()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_recycle_bin_sheet_btn")
+            ) {
+                Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                Text("Open Recycle Bin")
+            }
+
+            HorizontalDivider()
+
+            // SECTION 2: HISTORY GRIDLINES TOGGLE
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Default.GridOn, contentDescription = "History Gridlines", tint = MaterialTheme.colorScheme.secondary)
+                    Column {
+                        Text("Show Gridlines in History", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Display subtle separator gridlines between calculation cards", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Switch(
+                    checked = gridlinesEnabled,
+                    onCheckedChange = { viewModel.setHistoryGridlinesEnabled(it) },
+                    modifier = Modifier.testTag("history_gridlines_switch")
+                )
+            }
+
+            HorizontalDivider()
+
+            // SECTION 3: SWIPE ACTIONS
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.Swipe, contentDescription = "Swipe Actions", tint = MaterialTheme.colorScheme.secondary)
+                Icon(Icons.Default.Swipe, contentDescription = "Swipe Actions", tint = MaterialTheme.colorScheme.tertiary)
                 Text("Customize Swipe Actions", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
 
@@ -130,76 +210,6 @@ fun SwipeAndHistoryCustomizationSheet(
                             onClick = { viewModel.setHistorySwipeRightAction(actionKey) },
                             label = { Text(label, fontSize = 12.sp) },
                             modifier = Modifier.testTag("swipe_right_$actionKey")
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider()
-
-            // SECTION 2: CALC SECTION HISTORY BAR
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Default.GridOn, contentDescription = "Gridlines & Spacing", tint = MaterialTheme.colorScheme.tertiary)
-                Text("Calc Section History Bar Options", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            }
-
-            // Gridline Styles
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Gridline Style:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(
-                        "SOLID" to "Solid Line",
-                        "DOTTED" to "Dotted",
-                        "DASHED" to "Dashed",
-                        "NONE" to "None (Clean)"
-                    ).forEach { (styleKey, label) ->
-                        ElevatedFilterChip(
-                            selected = gridlineStyle == styleKey,
-                            onClick = { viewModel.setCalcHistoryGridlineStyle(styleKey) },
-                            label = { Text(label, fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f).testTag("gridline_style_$styleKey")
-                        )
-                    }
-                }
-            }
-
-            // Item Spacing
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("History Item Spacing:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(2, 4, 6, 8, 12, 16).forEach { spacing ->
-                        ElevatedFilterChip(
-                            selected = itemSpacingDp == spacing,
-                            onClick = { viewModel.setCalcHistoryItemSpacingDp(spacing) },
-                            label = { Text("${spacing}dp", fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f).testTag("spacing_${spacing}dp")
-                        )
-                    }
-                }
-            }
-
-            // Max Items Count
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Items to Display (Default View):", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(1, 2, 3, 4, 5).forEach { count ->
-                        ElevatedFilterChip(
-                            selected = maxItemsCount == count,
-                            onClick = { viewModel.setCalcHistoryMaxItemsCount(count) },
-                            label = { Text("$count Items", fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f).testTag("max_items_$count")
                         )
                     }
                 }

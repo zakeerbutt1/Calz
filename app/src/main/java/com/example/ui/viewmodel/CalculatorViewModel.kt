@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -77,7 +78,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // --- GRANULAR DISPLAY & KEYPAD LAYOUT CUSTOMIZATION ---
-    private val _displayHeightDp = MutableStateFlow(prefs.getInt("display_height_dp", 135))
+    private val _displayHeightDp = MutableStateFlow(prefs.getInt("display_height_dp", 80))
     val displayHeightDp: StateFlow<Int> = _displayHeightDp.asStateFlow()
 
     private val _displayWidthPaddingDp = MutableStateFlow(prefs.getInt("display_width_padding_dp", 12))
@@ -93,12 +94,12 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     val displayPreviewFontSizeSp: StateFlow<Int> = _displayPreviewFontSizeSp.asStateFlow()
 
     private fun getInitialKeypadHeightPercent(): Float {
-        val raw = prefs.getFloat("keypad_height_scale", 52f)
+        val raw = prefs.getFloat("keypad_height_scale", 40f)
         return when {
             raw in 30f..70f -> raw
             raw in 0.3f..0.7f -> raw * 100f
             raw in 0.6f..1.6f -> 30f + (raw - 0.6f) * (40f / 1.0f)
-            else -> 52f
+            else -> 40f
         }.coerceIn(30f, 70f)
     }
 
@@ -133,7 +134,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _livePreviewAnimStyle = MutableStateFlow(prefs.getString("live_preview_anim_style", "SLIDE") ?: "SLIDE")
     val livePreviewAnimStyle: StateFlow<String> = _livePreviewAnimStyle.asStateFlow()
 
-    // --- HISTORY GRIDLINES & SWIPE ACTIONS ---
+    // --- HISTORY GRIDLINES, SWIPE ACTIONS & DELETION LOCK ---
     private val _historyGridlinesEnabled = MutableStateFlow(prefs.getBoolean("history_gridlines_enabled", true))
     val historyGridlinesEnabled: StateFlow<Boolean> = _historyGridlinesEnabled.asStateFlow()
 
@@ -143,14 +144,17 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _historySwipeRightAction = MutableStateFlow(prefs.getString("history_swipe_right_action", "INSERT") ?: "INSERT")
     val historySwipeRightAction: StateFlow<String> = _historySwipeRightAction.asStateFlow()
 
+    private val _historyDeletionLocked = MutableStateFlow(prefs.getBoolean("history_deletion_locked", false))
+    val historyDeletionLocked: StateFlow<Boolean> = _historyDeletionLocked.asStateFlow()
+
     // --- CALC SECTION HISTORY BAR CUSTOMIZATION ---
-    private val _calcHistoryGridlineStyle = MutableStateFlow(prefs.getString("calc_history_gridline_style", "SOLID") ?: "SOLID")
+    private val _calcHistoryGridlineStyle = MutableStateFlow(prefs.getString("calc_history_gridline_style", "DASHED") ?: "DASHED")
     val calcHistoryGridlineStyle: StateFlow<String> = _calcHistoryGridlineStyle.asStateFlow()
 
-    private val _calcHistoryItemSpacingDp = MutableStateFlow(prefs.getInt("calc_history_item_spacing_dp", 6))
+    private val _calcHistoryItemSpacingDp = MutableStateFlow(prefs.getInt("calc_history_item_spacing_dp", 4))
     val calcHistoryItemSpacingDp: StateFlow<Int> = _calcHistoryItemSpacingDp.asStateFlow()
 
-    private val _calcHistoryMaxItemsCount = MutableStateFlow(prefs.getInt("calc_history_max_items_count", 3))
+    private val _calcHistoryMaxItemsCount = MutableStateFlow(prefs.getInt("calc_history_max_items_count", 5))
     val calcHistoryMaxItemsCount: StateFlow<Int> = _calcHistoryMaxItemsCount.asStateFlow()
 
     private val _calcHistoryIsAdaptive = MutableStateFlow(prefs.getBoolean("calc_history_is_adaptive", true))
@@ -173,7 +177,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _topHistoryBannerVisible = MutableStateFlow(prefs.getBoolean("top_history_banner", true))
     val topHistoryBannerVisible: StateFlow<Boolean> = _topHistoryBannerVisible.asStateFlow()
 
-    private val _hapticFeedbackEnabled = MutableStateFlow(prefs.getBoolean("haptic_feedback", true))
+    private val _hapticFeedbackEnabled = MutableStateFlow(prefs.getBoolean("haptic_feedback", false))
     val hapticFeedbackEnabled: StateFlow<Boolean> = _hapticFeedbackEnabled.asStateFlow()
 
     // --- NAVIGATION CUSTOMIZATION SETTINGS ---
@@ -190,7 +194,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _navBarStyle = MutableStateFlow(prefs.getString("nav_bar_style", "LIQUID_GLASS") ?: "LIQUID_GLASS")
     val navBarStyle: StateFlow<String> = _navBarStyle.asStateFlow()
 
-    private val _navBarBlurOpacity = MutableStateFlow(prefs.getFloat("nav_bar_blur_opacity", 0.85f))
+    private val _navBarBlurOpacity = MutableStateFlow(prefs.getFloat("nav_bar_blur_opacity", 1.0f))
     val navBarBlurOpacity: StateFlow<Float> = _navBarBlurOpacity.asStateFlow()
 
     private val _navAnimationSpeed = MutableStateFlow(prefs.getString("nav_anim_speed", "BOUNCY") ?: "BOUNCY")
@@ -303,18 +307,21 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     val filterCategory = MutableStateFlow("ALL")
     val searchQuery = MutableStateFlow("")
 
-    val historyList: StateFlow<List<CalculationEntity>> = searchQuery
-        .flatMapLatest { query ->
-            if (query.isNotBlank()) {
-                dao.searchHistory(query)
-            } else {
-                when (val cat = filterCategory.value) {
-                    "ALL" -> dao.getAllHistory()
-                    "FAVORITES" -> dao.getFavorites()
-                    else -> dao.getByCategory(cat)
-                }
+    val historyList: StateFlow<List<CalculationEntity>> = combine(searchQuery, filterCategory) { query, cat ->
+        query to cat
+    }.flatMapLatest { (query, cat) ->
+        if (query.isNotBlank()) {
+            dao.searchHistory(query)
+        } else {
+            when (cat) {
+                "ALL" -> dao.getAllHistory()
+                "FAVORITES" -> dao.getFavorites()
+                else -> dao.getByCategory(cat)
             }
         }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val trashList: StateFlow<List<CalculationEntity>> = dao.getTrashHistory()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     init {
@@ -831,17 +838,43 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun resetToFactoryDefault() {
-        setDisplayHeightDp(135)
+        setThemePreset("MATERIAL_YOU")
+        setDecimalPrecision(-1)
+        setCompactView(false)
+        setBtnShape("ROUNDED")
+        setDisplayFontSize("NORMAL")
+        setDisplayAlign("RIGHT")
+        setNumberAnimationType("OFF")
+        setDisplayHeightDp(80)
         setDisplayWidthPaddingDp(12)
         setDisplayCornerRadiusDp(28)
         setDisplayMainFontSizeSp(34)
         setDisplayPreviewFontSizeSp(24)
-        setKeypadHeightScale(1.0f)
+        setKeypadHeightScale(40f)
         setKeypadWidthPaddingDp(6)
         setKeypadGridSpacingDp(6)
         setKeypadBtnCornerRadiusDp(18)
         setKeypadBtnFontSizeSp(20)
         setLockKeypadHeight(true)
+        setShowLivePreview(true)
+        setLivePreviewAnimEnabled(false)
+        setLivePreviewAnimStyle("SLIDE")
+        setHistoryGridlinesEnabled(true)
+        setHistorySwipeLeftAction("DELETE")
+        setHistorySwipeRightAction("INSERT")
+        setHistoryDeletionLocked(false)
+        setCalcHistoryGridlineStyle("DASHED")
+        setCalcHistoryItemSpacingDp(4)
+        setCalcHistoryMaxItemsCount(5)
+        setCalcHistoryIsAdaptive(true)
+        setAdaptiveDisplayResizing(true)
+        setAdaptiveThemeEnabled(true)
+        setThemeContrastMode("AUTO")
+        setTopHistoryBannerVisible(true)
+        setHapticFeedbackEnabled(false)
+        setShowBottomBar(true)
+        setNavBarStyle("LIQUID_GLASS")
+        setNavBarBlurOpacity(1.0f)
     }
 
     fun resetLayoutCustomization() {
@@ -953,13 +986,20 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun deleteHistoryEntry(entry: CalculationEntity) {
-        viewModelScope.launch {
-            dao.delete(entry)
+    fun deleteHistoryEntry(entry: CalculationEntity): Boolean {
+        if (_historyDeletionLocked.value) {
+            return false
         }
+        viewModelScope.launch {
+            dao.update(entry.copy(isTrash = true))
+        }
+        return true
     }
 
-    fun clearHistory() {
+    fun clearHistory(): Boolean {
+        if (_historyDeletionLocked.value) {
+            return false
+        }
         viewModelScope.launch {
             val cat = filterCategory.value
             if (cat == "ALL" || cat == "FAVORITES") {
@@ -967,6 +1007,30 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             } else {
                 dao.clearByCategory(cat)
             }
+        }
+        return true
+    }
+
+    fun setHistoryDeletionLocked(locked: Boolean) {
+        _historyDeletionLocked.value = locked
+        prefs.edit().putBoolean("history_deletion_locked", locked).apply()
+    }
+
+    fun restoreFromTrash(entry: CalculationEntity) {
+        viewModelScope.launch {
+            dao.update(entry.copy(isTrash = false))
+        }
+    }
+
+    fun permanentlyDeleteFromTrash(entry: CalculationEntity) {
+        viewModelScope.launch {
+            dao.permanentlyDelete(entry.id)
+        }
+    }
+
+    fun emptyTrash() {
+        viewModelScope.launch {
+            dao.emptyTrash()
         }
     }
 
@@ -1085,6 +1149,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         json.put("history_gridlines_enabled", historyGridlinesEnabled.value)
         json.put("history_swipe_left_action", historySwipeLeftAction.value)
         json.put("history_swipe_right_action", historySwipeRightAction.value)
+        json.put("history_deletion_locked", historyDeletionLocked.value)
         json.put("calc_history_gridline_style", calcHistoryGridlineStyle.value)
         json.put("calc_history_item_spacing_dp", calcHistoryItemSpacingDp.value)
         json.put("calc_history_max_items_count", calcHistoryMaxItemsCount.value)
@@ -1127,6 +1192,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             if (json.has("history_gridlines_enabled")) setHistoryGridlinesEnabled(json.getBoolean("history_gridlines_enabled"))
             if (json.has("history_swipe_left_action")) setHistorySwipeLeftAction(json.getString("history_swipe_left_action"))
             if (json.has("history_swipe_right_action")) setHistorySwipeRightAction(json.getString("history_swipe_right_action"))
+            if (json.has("history_deletion_locked")) setHistoryDeletionLocked(json.getBoolean("history_deletion_locked"))
             if (json.has("calc_history_gridline_style")) setCalcHistoryGridlineStyle(json.getString("calc_history_gridline_style"))
             if (json.has("calc_history_item_spacing_dp")) setCalcHistoryItemSpacingDp(json.getInt("calc_history_item_spacing_dp"))
             if (json.has("calc_history_max_items_count")) setCalcHistoryMaxItemsCount(json.getInt("calc_history_max_items_count"))

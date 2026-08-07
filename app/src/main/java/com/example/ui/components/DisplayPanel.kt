@@ -353,7 +353,7 @@ fun DisplayPanel(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Backspace,
                                 contentDescription = "Backspace",
-                                tint = MaterialTheme.colorScheme.error
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

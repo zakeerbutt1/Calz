@@ -81,10 +81,12 @@ fun HistoryScreen(
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
     var showCustomizationSheet by remember { mutableStateOf(false) }
+    var showRecycleBinSheet by remember { mutableStateOf(false) }
     var entryForEditingNote by remember { mutableStateOf<CalculationEntity?>(null) }
     var selectedItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
 
     val historyGridlinesEnabled by viewModel.historyGridlinesEnabled.collectAsStateWithLifecycle()
+    val historyDeletionLocked by viewModel.historyDeletionLocked.collectAsStateWithLifecycle()
     val swipeLeftAction by viewModel.historySwipeLeftAction.collectAsStateWithLifecycle()
     val swipeRightAction by viewModel.historySwipeRightAction.collectAsStateWithLifecycle()
     val gridlineStyle by viewModel.calcHistoryGridlineStyle.collectAsStateWithLifecycle()
@@ -148,7 +150,17 @@ fun HistoryScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Tune,
-                        contentDescription = "Customize Swipe & Bar",
+                        contentDescription = "Customize Swipe & Lock",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                IconButton(
+                    onClick = { showRecycleBinSheet = true },
+                    modifier = Modifier.testTag("recycle_bin_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteSweep,
+                        contentDescription = "Recycle Bin",
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -163,13 +175,19 @@ fun HistoryScreen(
                     )
                 }
                 IconButton(
-                    onClick = { showClearDialog = true },
+                    onClick = {
+                        if (historyDeletionLocked) {
+                            Toast.makeText(context, "🔒 History deletion is locked to prevent accidental deletion", Toast.LENGTH_SHORT).show()
+                        } else {
+                            showClearDialog = true
+                        }
+                    },
                     modifier = Modifier.testTag("clear_history_btn")
                 ) {
                     Icon(
-                        Icons.Default.DeleteSweep,
+                        imageVector = if (historyDeletionLocked) Icons.Default.Lock else Icons.Default.Delete,
                         contentDescription = "Clear History",
-                        tint = MaterialTheme.colorScheme.error
+                        tint = if (historyDeletionLocked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -222,7 +240,12 @@ fun HistoryScreen(
                         swipeRightAction = swipeRightAction,
                         onToggleFavorite = { viewModel.toggleFavorite(item) },
                         onEditNote = { entryForEditingNote = item },
-                        onDelete = { viewModel.deleteHistoryEntry(item) },
+                        onDelete = {
+                            val success = viewModel.deleteHistoryEntry(item)
+                            if (!success) {
+                                Toast.makeText(context, "🔒 History deletion is locked to prevent accidental deletion", Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         onCopyResult = {
                             clipboardManager.setText(AnnotatedString(item.result))
                             Toast.makeText(context, "Copied result to clipboard", Toast.LENGTH_SHORT).show()
@@ -246,10 +269,18 @@ fun HistoryScreen(
             viewModel = viewModel,
             swipeLeftAction = swipeLeftAction,
             swipeRightAction = swipeRightAction,
-            gridlineStyle = gridlineStyle,
-            itemSpacingDp = itemSpacingDp,
-            maxItemsCount = maxItemsCount,
+            gridlinesEnabled = historyGridlinesEnabled,
+            historyDeletionLocked = historyDeletionLocked,
+            onOpenRecycleBin = { showRecycleBinSheet = true },
             onDismiss = { showCustomizationSheet = false }
+        )
+    }
+
+    // Recycle Bin Sheet
+    if (showRecycleBinSheet) {
+        com.example.ui.components.RecycleBinSheet(
+            viewModel = viewModel,
+            onDismiss = { showRecycleBinSheet = false }
         )
     }
 

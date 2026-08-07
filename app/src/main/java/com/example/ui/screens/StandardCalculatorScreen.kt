@@ -69,7 +69,7 @@ import com.example.ui.components.CalcButtonType
 import com.example.ui.components.CalcSectionHistoryBar
 import com.example.ui.components.CalculationGuideSheet
 import com.example.ui.components.DisplayPanel
-import com.example.ui.components.SwipeAndHistoryCustomizationSheet
+import com.example.ui.components.CalcHistoryBarOptionsSheet
 import com.example.ui.components.ThemeSelectionBottomSheet
 import com.example.ui.viewmodel.CalculatorViewModel
 
@@ -208,7 +208,7 @@ fun StandardCalculatorScreen(
                                 Icon(Icons.Default.Palette, contentDescription = "Expressive Theme Studio", tint = MaterialTheme.colorScheme.primary)
                             }
                             IconButton(onClick = { viewModel.onDeleteChar() }) {
-                                Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.error)
+                                Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace", tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -456,7 +456,7 @@ fun StandardCalculatorScreen(
                             Icon(
                                 Icons.AutoMirrored.Filled.Backspace,
                                 contentDescription = "Backspace",
-                                tint = MaterialTheme.colorScheme.error
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -1020,13 +1020,13 @@ fun StandardCalculatorScreen(
     }
 
     if (showHistoryBarCustomizationSheet) {
-        SwipeAndHistoryCustomizationSheet(
+        CalcHistoryBarOptionsSheet(
             viewModel = viewModel,
-            swipeLeftAction = swipeLeftAction,
-            swipeRightAction = swipeRightAction,
             gridlineStyle = calcHistoryGridlineStyle,
             itemSpacingDp = calcHistoryItemSpacingDp,
             maxItemsCount = calcHistoryMaxItemsCount,
+            isAdaptive = calcHistoryIsAdaptive,
+            isBannerVisible = topHistoryBannerVisible,
             onDismiss = { showHistoryBarCustomizationSheet = false }
         )
     }
