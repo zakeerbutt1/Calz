@@ -1,4 +1,4 @@
-Name: Build Android Debug APK
+name: Build Android Debug APK
 
 on:
   push:
@@ -9,10 +9,14 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
+# Automatically cancels previous in-progress runs on the same branch when new commits are pushed
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Debug APK
-    # Pinned to ubuntu-24.04 to avoid current runner queue stalls on ubuntu-latest
     runs-on: ubuntu-26.04
 
     permissions:
@@ -27,7 +31,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
