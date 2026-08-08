@@ -65,6 +65,7 @@ fun FuturisticCalcCurrencyBar(
     fromCurrency: CurrencyInfo,
     toCurrency: CurrencyInfo,
     exchangeState: ExchangeRatesState,
+    decimals: Int = 2,
     onSelectFromCurrency: (CurrencyInfo) -> Unit,
     onSelectToCurrency: (CurrencyInfo) -> Unit,
     onSwapCurrencies: () -> Unit,
@@ -90,8 +91,14 @@ fun FuturisticCalcCurrencyBar(
         CurrencyRepository.convertCurrency(numericValue, fromCurrency.code, toCurrency.code, exchangeState.rates)
     }
 
-    val formattedConverted = remember(convertedVal) {
-        MathEvaluator.formatNumber(convertedVal)
+    val formattedConverted = remember(convertedVal, decimals) {
+        if (decimals == -1) {
+            MathEvaluator.formatNumber(convertedVal)
+        } else if (decimals == 0) {
+            String.format(java.util.Locale.US, "%.0f", convertedVal)
+        } else {
+            String.format(java.util.Locale.US, "%.${decimals}f", convertedVal)
+        }
     }
 
     // Glassmorphic futuristic bar container

@@ -163,6 +163,12 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _calcHistoryGridlineStyle = MutableStateFlow(prefs.getString("calc_history_gridline_style", "DASHED") ?: "DASHED")
     val calcHistoryGridlineStyle: StateFlow<String> = _calcHistoryGridlineStyle.asStateFlow()
 
+    private val _calcHistoryShowGridlines = MutableStateFlow(prefs.getBoolean("calc_history_show_gridlines", true))
+    val calcHistoryShowGridlines: StateFlow<Boolean> = _calcHistoryShowGridlines.asStateFlow()
+
+    private val _calcHistoryAutoScrollTop = MutableStateFlow(prefs.getBoolean("calc_history_auto_scroll_top", true))
+    val calcHistoryAutoScrollTop: StateFlow<Boolean> = _calcHistoryAutoScrollTop.asStateFlow()
+
     private val _calcHistoryItemSpacingDp = MutableStateFlow(prefs.getInt("calc_history_item_spacing_dp", 4))
     val calcHistoryItemSpacingDp: StateFlow<Int> = _calcHistoryItemSpacingDp.asStateFlow()
 
@@ -174,6 +180,13 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _calcHistoryExpanded = MutableStateFlow(false)
     val calcHistoryExpanded: StateFlow<Boolean> = _calcHistoryExpanded.asStateFlow()
+
+    // --- CALC SECTION CURRENCY BAR CUSTOMIZATION ---
+    private val _calcCurrencyBarEnabled = MutableStateFlow(prefs.getBoolean("calc_currency_bar_enabled", true))
+    val calcCurrencyBarEnabled: StateFlow<Boolean> = _calcCurrencyBarEnabled.asStateFlow()
+
+    private val _calcCurrencyDecimals = MutableStateFlow(prefs.getInt("calc_currency_decimals", 2))
+    val calcCurrencyDecimals: StateFlow<Int> = _calcCurrencyDecimals.asStateFlow()
 
     // --- ADAPTIVE DISPLAY RESIZING ---
     private val _adaptiveDisplayResizing = MutableStateFlow(prefs.getBoolean("adaptive_display_resizing", true))
@@ -312,10 +325,13 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _currencyAmount = MutableStateFlow("100")
     val currencyAmount = _currencyAmount.asStateFlow()
 
-    private val _fromCurrency = MutableStateFlow(defaultCurrencies[0]) // USD
+    private val savedFromCode = prefs.getString("calc_from_currency_code", "USD") ?: "USD"
+    private val savedToCode = prefs.getString("calc_to_currency_code", "EUR") ?: "EUR"
+
+    private val _fromCurrency = MutableStateFlow(defaultCurrencies.find { it.code == savedFromCode } ?: defaultCurrencies[0])
     val fromCurrency = _fromCurrency.asStateFlow()
 
-    private val _toCurrency = MutableStateFlow(defaultCurrencies[1]) // EUR
+    private val _toCurrency = MutableStateFlow(defaultCurrencies.find { it.code == savedToCode } ?: defaultCurrencies[1])
     val toCurrency = _toCurrency.asStateFlow()
 
     private val _exchangeState = MutableStateFlow(ExchangeRatesState(isLoading = true))
@@ -660,11 +676,13 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     fun selectFromCurrency(currency: CurrencyInfo) {
         _fromCurrency.value = currency
+        prefs.edit().putString("calc_from_currency_code", currency.code).apply()
         calculateCurrencyConversion()
     }
 
     fun selectToCurrency(currency: CurrencyInfo) {
         _toCurrency.value = currency
+        prefs.edit().putString("calc_to_currency_code", currency.code).apply()
         calculateCurrencyConversion()
     }
 
@@ -672,6 +690,8 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         val temp = _fromCurrency.value
         _fromCurrency.value = _toCurrency.value
         _toCurrency.value = temp
+        prefs.edit().putString("calc_from_currency_code", _fromCurrency.value.code).apply()
+        prefs.edit().putString("calc_to_currency_code", _toCurrency.value.code).apply()
         calculateCurrencyConversion()
     }
 
@@ -1114,6 +1134,16 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putString("calc_history_gridline_style", style).apply()
     }
 
+    fun setCalcHistoryShowGridlines(show: Boolean) {
+        _calcHistoryShowGridlines.value = show
+        prefs.edit().putBoolean("calc_history_show_gridlines", show).apply()
+    }
+
+    fun setCalcHistoryAutoScrollTop(scrollTop: Boolean) {
+        _calcHistoryAutoScrollTop.value = scrollTop
+        prefs.edit().putBoolean("calc_history_auto_scroll_top", scrollTop).apply()
+    }
+
     fun setCalcHistoryItemSpacingDp(spacingDp: Int) {
         _calcHistoryItemSpacingDp.value = spacingDp
         prefs.edit().putInt("calc_history_item_spacing_dp", spacingDp).apply()
@@ -1127,6 +1157,16 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun setCalcHistoryIsAdaptive(isAdaptive: Boolean) {
         _calcHistoryIsAdaptive.value = isAdaptive
         prefs.edit().putBoolean("calc_history_is_adaptive", isAdaptive).apply()
+    }
+
+    fun setCalcCurrencyBarEnabled(enabled: Boolean) {
+        _calcCurrencyBarEnabled.value = enabled
+        prefs.edit().putBoolean("calc_currency_bar_enabled", enabled).apply()
+    }
+
+    fun setCalcCurrencyDecimals(decimals: Int) {
+        _calcCurrencyDecimals.value = decimals
+        prefs.edit().putInt("calc_currency_decimals", decimals).apply()
     }
 
     fun setCalcHistoryExpanded(expanded: Boolean) {

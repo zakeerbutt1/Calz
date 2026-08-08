@@ -117,6 +117,11 @@ fun StandardCalculatorScreen(
     val toCurrency by viewModel.toCurrency.collectAsStateWithLifecycle()
     val exchangeState by viewModel.exchangeState.collectAsStateWithLifecycle()
 
+    val calcCurrencyBarEnabled by viewModel.calcCurrencyBarEnabled.collectAsStateWithLifecycle()
+    val calcCurrencyDecimals by viewModel.calcCurrencyDecimals.collectAsStateWithLifecycle()
+    val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
+    val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
+
     // Granular layout customization states
     val displayHeightDp by viewModel.displayHeightDp.collectAsStateWithLifecycle()
     val displayWidthPaddingDp by viewModel.displayWidthPaddingDp.collectAsStateWithLifecycle()
@@ -188,20 +193,44 @@ fun StandardCalculatorScreen(
                     )
 
                     // Futuristic Live Currency Bar
-                    FuturisticCalcCurrencyBar(
-                        expression = expression,
-                        previewResult = previewResult,
-                        fromCurrency = fromCurrency,
-                        toCurrency = toCurrency,
-                        exchangeState = exchangeState,
-                        onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
-                        onSelectToCurrency = { viewModel.selectToCurrency(it) },
-                        onSwapCurrencies = { viewModel.swapCurrencies() },
-                        onInsertValueToCalc = { viewModel.onAppendInput(it) },
-                        onOpenThemeStudio = { showThemeStudioSheet = true },
-                        onOpenGuide = { showGuideSheet = true },
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                    )
+                    if (calcCurrencyBarEnabled) {
+                        FuturisticCalcCurrencyBar(
+                            expression = expression,
+                            previewResult = previewResult,
+                            fromCurrency = fromCurrency,
+                            toCurrency = toCurrency,
+                            exchangeState = exchangeState,
+                            decimals = calcCurrencyDecimals,
+                            onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
+                            onSelectToCurrency = { viewModel.selectToCurrency(it) },
+                            onSwapCurrencies = { viewModel.swapCurrencies() },
+                            onInsertValueToCalc = { viewModel.onAppendInput(it) },
+                            onOpenThemeStudio = { showThemeStudioSheet = true },
+                            onOpenGuide = { showGuideSheet = true },
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = { showGuideSheet = true },
+                                modifier = Modifier.testTag("calc_guide_btn")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Guide", tint = MaterialTheme.colorScheme.primary)
+                            }
+                            IconButton(
+                                onClick = { showThemeStudioSheet = true },
+                                modifier = Modifier.testTag("quick_customize_btn")
+                            ) {
+                                Icon(Icons.Default.Palette, contentDescription = "Expressive Theme Studio", tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
                 }
 
                 // Right Column: Standard Keypad Grid filling full height
@@ -298,6 +327,8 @@ fun StandardCalculatorScreen(
                             historyList = historyList,
                             maxItemsCount = calcHistoryMaxItemsCount,
                             gridlineStyle = calcHistoryGridlineStyle,
+                            showGridlines = calcHistoryShowGridlines,
+                            autoScrollTop = calcHistoryAutoScrollTop,
                             itemSpacingDp = calcHistoryItemSpacingDp,
                             isAdaptive = calcHistoryIsAdaptive,
                             isExpanded = calcHistoryExpanded,
@@ -339,20 +370,44 @@ fun StandardCalculatorScreen(
                 )
 
                 // Futuristic Live Currency Bar
-                FuturisticCalcCurrencyBar(
-                    expression = expression,
-                    previewResult = previewResult,
-                    fromCurrency = fromCurrency,
-                    toCurrency = toCurrency,
-                    exchangeState = exchangeState,
-                    onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
-                    onSelectToCurrency = { viewModel.selectToCurrency(it) },
-                    onSwapCurrencies = { viewModel.swapCurrencies() },
-                    onInsertValueToCalc = { viewModel.onAppendInput(it) },
-                    onOpenThemeStudio = { showThemeStudioSheet = true },
-                    onOpenGuide = { showGuideSheet = true },
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                )
+                if (calcCurrencyBarEnabled) {
+                    FuturisticCalcCurrencyBar(
+                        expression = expression,
+                        previewResult = previewResult,
+                        fromCurrency = fromCurrency,
+                        toCurrency = toCurrency,
+                        exchangeState = exchangeState,
+                        decimals = calcCurrencyDecimals,
+                        onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
+                        onSelectToCurrency = { viewModel.selectToCurrency(it) },
+                        onSwapCurrencies = { viewModel.swapCurrencies() },
+                        onInsertValueToCalc = { viewModel.onAppendInput(it) },
+                        onOpenThemeStudio = { showThemeStudioSheet = true },
+                        onOpenGuide = { showGuideSheet = true },
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { showGuideSheet = true },
+                            modifier = Modifier.testTag("calc_guide_btn")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Guide", tint = MaterialTheme.colorScheme.primary)
+                        }
+                        IconButton(
+                            onClick = { showThemeStudioSheet = true },
+                            modifier = Modifier.testTag("quick_customize_btn")
+                        ) {
+                            Icon(Icons.Default.Palette, contentDescription = "Expressive Theme Studio", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
             }
 
                 // Standard Keypad Column - auto-resizing via weight & horizontal padding

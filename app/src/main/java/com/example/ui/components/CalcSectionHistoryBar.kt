@@ -108,6 +108,8 @@ fun CalcSectionHistoryBar(
     historyList: List<CalculationEntity>,
     maxItemsCount: Int = 3,
     gridlineStyle: String = "SOLID",
+    showGridlines: Boolean = true,
+    autoScrollTop: Boolean = true,
     itemSpacingDp: Int = 6,
     isAdaptive: Boolean = true,
     isExpanded: Boolean = false,
@@ -118,7 +120,7 @@ fun CalcSectionHistoryBar(
     onOpenBarSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val displayedList = if (isExpanded) historyList.take(15) else historyList.take(maxItemsCount.coerceIn(1, 10))
+    val displayedList = if (isExpanded) historyList.take(20) else historyList.take(maxItemsCount.coerceIn(1, 15))
 
     Card(
         modifier = modifier
@@ -171,7 +173,7 @@ fun CalcSectionHistoryBar(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     ) {
                         Text(
-                            text = "${historyList.size}",
+                            text = if (historyList.isEmpty()) "0" else "${displayedList.size}/${historyList.size}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -214,7 +216,9 @@ fun CalcSectionHistoryBar(
                 }
             }
 
-            CustomHistoryGridline(style = gridlineStyle, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            if (showGridlines && gridlineStyle != "NONE") {
+                CustomHistoryGridline(style = gridlineStyle, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            }
 
             Spacer(modifier = Modifier.height(itemSpacingDp.dp.coerceIn(2.dp, 16.dp)))
 
@@ -230,12 +234,16 @@ fun CalcSectionHistoryBar(
                 )
             } else {
                 // History Items List
-                val maxHeightDp = if (isExpanded) 220.dp else if (compactView) 85.dp else (maxItemsCount * 36 + 10).dp.coerceIn(70.dp, 160.dp)
+                val maxHeightDp = if (isExpanded) 220.dp else if (compactView) 85.dp else (maxItemsCount * 38 + 12).dp.coerceIn(70.dp, 180.dp)
                 val listState = rememberLazyListState()
 
-                LaunchedEffect(historyList.firstOrNull()?.id) {
-                    if (historyList.isNotEmpty()) {
-                        listState.animateScrollToItem(0)
+                LaunchedEffect(historyList.firstOrNull()?.id, historyList.size, autoScrollTop) {
+                    if (historyList.isNotEmpty() && displayedList.isNotEmpty()) {
+                        if (autoScrollTop) {
+                            listState.animateScrollToItem(0)
+                        } else {
+                            listState.animateScrollToItem(displayedList.lastIndex)
+                        }
                     }
                 }
 

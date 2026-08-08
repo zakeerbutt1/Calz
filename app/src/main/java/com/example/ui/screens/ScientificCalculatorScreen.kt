@@ -78,10 +78,15 @@ fun ScientificCalculatorScreen(
     val themePreset by viewModel.themePreset.collectAsStateWithLifecycle()
 
     val calcHistoryGridlineStyle by viewModel.calcHistoryGridlineStyle.collectAsStateWithLifecycle()
+    val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
+    val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryItemSpacingDp by viewModel.calcHistoryItemSpacingDp.collectAsStateWithLifecycle()
     val calcHistoryMaxItemsCount by viewModel.calcHistoryMaxItemsCount.collectAsStateWithLifecycle()
     val calcHistoryIsAdaptive by viewModel.calcHistoryIsAdaptive.collectAsStateWithLifecycle()
     val calcHistoryExpanded by viewModel.calcHistoryExpanded.collectAsStateWithLifecycle()
+
+    val calcCurrencyBarEnabled by viewModel.calcCurrencyBarEnabled.collectAsStateWithLifecycle()
+    val calcCurrencyDecimals by viewModel.calcCurrencyDecimals.collectAsStateWithLifecycle()
 
     val displayHeightDp by viewModel.displayHeightDp.collectAsStateWithLifecycle()
     val displayWidthPaddingDp by viewModel.displayWidthPaddingDp.collectAsStateWithLifecycle()
@@ -116,6 +121,8 @@ fun ScientificCalculatorScreen(
                     historyList = historyList,
                     maxItemsCount = calcHistoryMaxItemsCount,
                     gridlineStyle = calcHistoryGridlineStyle,
+                    showGridlines = calcHistoryShowGridlines,
+                    autoScrollTop = calcHistoryAutoScrollTop,
                     itemSpacingDp = calcHistoryItemSpacingDp,
                     isAdaptive = calcHistoryIsAdaptive,
                     isExpanded = calcHistoryExpanded,
@@ -191,20 +198,23 @@ fun ScientificCalculatorScreen(
             }
 
             // Futuristic Live Currency Conversion Bar
-            FuturisticCalcCurrencyBar(
-                expression = expression,
-                previewResult = previewResult,
-                fromCurrency = fromCurrency,
-                toCurrency = toCurrency,
-                exchangeState = exchangeState,
-                onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
-                onSelectToCurrency = { viewModel.selectToCurrency(it) },
-                onSwapCurrencies = { viewModel.swapCurrencies() },
-                onInsertValueToCalc = { viewModel.onAppendInput(it) },
-                onOpenThemeStudio = { showThemeStudioSheet = true },
-                onOpenGuide = { showGuideSheet = true },
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-            )
+            if (calcCurrencyBarEnabled) {
+                FuturisticCalcCurrencyBar(
+                    expression = expression,
+                    previewResult = previewResult,
+                    fromCurrency = fromCurrency,
+                    toCurrency = toCurrency,
+                    exchangeState = exchangeState,
+                    decimals = calcCurrencyDecimals,
+                    onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
+                    onSelectToCurrency = { viewModel.selectToCurrency(it) },
+                    onSwapCurrencies = { viewModel.swapCurrencies() },
+                    onInsertValueToCalc = { viewModel.onAppendInput(it) },
+                    onOpenThemeStudio = { showThemeStudioSheet = true },
+                    onOpenGuide = { showGuideSheet = true },
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+            }
 
             // Scientific Keypad Matrix
             Surface(
