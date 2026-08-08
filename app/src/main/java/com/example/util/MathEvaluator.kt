@@ -1,10 +1,11 @@
 package com.example.util
 
+import java.util.Locale
 import kotlin.math.*
 
 object MathEvaluator {
 
-    fun evaluate(expression: String, isDegreeMode: Boolean = true, precision: Int = -1): EvaluationResult {
+    fun evaluate(expression: String, isDegreeMode: Boolean = true, precision: Int = -1, formatStyle: String = "STANDARD"): EvaluationResult {
         if (expression.isBlank()) return EvaluationResult.Success(0.0, "0")
         try {
             val sanitized = sanitizeExpression(expression)
@@ -19,7 +20,7 @@ object MathEvaluator {
                 return EvaluationResult.Error("Division by Zero / Infinity")
             }
 
-            val formatted = formatNumber(resultValue, precision)
+            val formatted = formatNumber(resultValue, precision, formatStyle)
             return EvaluationResult.Success(resultValue, formatted)
         } catch (e: Exception) {
             return EvaluationResult.Error(e.message ?: "Invalid Syntax")
@@ -30,11 +31,11 @@ object MathEvaluator {
      * Evaluates full expression or the longest valid expression prefix before trailing operators
      * (e.g., "9×9×" evaluates the prefix "9×9" -> 81).
      */
-    fun evaluatePartial(expression: String, isDegreeMode: Boolean = true, precision: Int = -1): EvaluationResult {
+    fun evaluatePartial(expression: String, isDegreeMode: Boolean = true, precision: Int = -1, formatStyle: String = "STANDARD"): EvaluationResult {
         if (expression.isBlank()) return EvaluationResult.Success(0.0, "0")
 
         // 1. First attempt full evaluation
-        val fullResult = evaluate(expression, isDegreeMode, precision)
+        val fullResult = evaluate(expression, isDegreeMode, precision, formatStyle)
         if (fullResult is EvaluationResult.Success) {
             return fullResult
         }
@@ -48,7 +49,7 @@ object MathEvaluator {
             if (trimmed.isEmpty()) break
             expr = trimmed
 
-            val res = evaluate(expr, isDegreeMode, precision)
+            val res = evaluate(expr, isDegreeMode, precision, formatStyle)
             if (res is EvaluationResult.Success) {
                 return res
             }
@@ -58,7 +59,7 @@ object MathEvaluator {
             val closeCount = expr.count { it == ')' }
             if (openCount > closeCount) {
                 val autoClosed = expr + ")".repeat(openCount - closeCount)
-                val closedRes = evaluate(autoClosed, isDegreeMode, precision)
+                val closedRes = evaluate(autoClosed, isDegreeMode, precision, formatStyle)
                 if (closedRes is EvaluationResult.Success) {
                     return closedRes
                 }
@@ -332,31 +333,91 @@ object MathEvaluator {
         return res
     }
 
-    fun formatNumber(value: Double, precision: Int = -1): String {
+    fun formatNumber(value: Double, precision: Int = -1, formatStyle: String = "STANDARD"): String {
         if (value.isNaN()) return "Error"
         if (value.isInfinite()) return if (value > 0) "Infinity" else "-Infinity"
 
         // Round tiny precision artifacts e.g. 0.0000000000000001 -> 0
         val rounded = if (abs(value) < 1e-12) 0.0 else value
 
-        if (precision >= 0) {
-            val formatStr = "%.${precision}f"
-            return formatStr.format(rounded).replace(',', '.')
+        if (formatStyle.equals("SCIENTIFIC", ignoreCase = true)) {
+            return "%.6e".format(Locale.US, rounded)
         }
 
-        if (rounded == floor(rounded) && abs(rounded) < 1e12) {
-            return rounded.toLong().toString()
-        }
-
-        // Use clean decimal format without unnecessary trailing zeros
-        val str = "%.8f".format(rounded).replace(',', '.')
-        val trimmed = str.dropLastWhile { it == '0' }.dropLastWhile { it == '.' }
-
-        return if (trimmed.length > 14) {
-            "%.6e".format(rounded)
+        val baseStr: String = if (precision >= 0) {
+            "%.${precision}f".format(Locale.US, rounded)
+        } else if (rounded == floor(rounded) && abs(rounded) < 1e12) {
+            rounded.toLong().toString()
         } else {
-            trimmed
+            val str = "%.8f".format(Locale.US, rounded)
+            val trimmed = str.dropLastWhile { it == '0' }.dropLastWhile { it == '.' }
+            if (trimmed.length > 14) "%.6e".format(Locale.US, rounded) else trimmed
         }
+
+        if (baseStr.contains("e", ignoreCase = true) || baseStr == "Error" || baseStr.contains("Infinity")) {
+            return baseStr
+        }
+
+        val parts = baseStr.split(".")
+        val integerPart = parts[0]
+        val decimalPart = if (parts.size > 1) parts[1] else null
+
+        val isNegative = integerPart.startsWith("-")
+        val absInt = if (isNegative) integerPart.substring(1) else integerPart
+
+        val formattedInt = when (formatStyle.uppercase(Locale.US)) {
+            "EUROPEAN" -> {
+                val grouped = formatThousands(absInt, ".")
+                if (isNegative) "-$grouped" else grouped
+            }
+            "INDIAN" -> {
+                val grouped = formatIndianGrouping(absInt, ",")
+                if (isNegative) "-$grouped" else grouped
+            }
+            "PLAIN" -> {
+                integerPart
+            }
+            else -> { // STANDARD
+                val grouped = formatThousands(absInt, ",")
+                if (isNegative) "-$grouped" else grouped
+            }
+        }
+
+        return if (decimalPart != null) {
+            val decimalSep = if (formatStyle.equals("EUROPEAN", ignoreCase = true)) "," else "."
+            "$formattedInt$decimalSep$decimalPart"
+        } else {
+            formattedInt
+        }
+    }
+
+    private fun formatThousands(str: String, separator: String): String {
+        if (str.length <= 3) return str
+        val sb = StringBuilder()
+        val len = str.length
+        for (i in 0 until len) {
+            if (i > 0 && (len - i) % 3 == 0) {
+                sb.append(separator)
+            }
+            sb.append(str[i])
+        }
+        return sb.toString()
+    }
+
+    private fun formatIndianGrouping(str: String, separator: String): String {
+        if (str.length <= 3) return str
+        val lastThree = str.substring(str.length - 3)
+        var remaining = str.substring(0, str.length - 3)
+        val sb = StringBuilder()
+        while (remaining.length > 2) {
+            val chunk = remaining.substring(remaining.length - 2)
+            sb.insert(0, "$separator$chunk")
+            remaining = remaining.substring(0, remaining.length - 2)
+        }
+        if (remaining.isNotEmpty()) {
+            sb.insert(0, remaining)
+        }
+        return "$sb$separator$lastThree"
     }
 }
 

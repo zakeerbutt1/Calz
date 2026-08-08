@@ -109,6 +109,7 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
     val appPin by viewModel.appPin.collectAsStateWithLifecycle()
     val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsStateWithLifecycle()
     val decimalPrecision by viewModel.decimalPrecision.collectAsStateWithLifecycle()
+    val numberFormatStyle by viewModel.numberFormatStyle.collectAsStateWithLifecycle()
     val topHistoryBannerVisible by viewModel.topHistoryBannerVisible.collectAsStateWithLifecycle()
     val hapticFeedbackEnabled by viewModel.hapticFeedbackEnabled.collectAsStateWithLifecycle()
     val tabOrder by viewModel.tabOrder.collectAsStateWithLifecycle()
@@ -710,18 +711,21 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Expressive Navigation Style", fontWeight = FontWeight.Bold)
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     val styles = listOf(
+                                        "M3DOCK" to "⚡ M3 Dock",
+                                        "INVISIBLE" to "👻 Invisible / No Bg",
                                         "LIQUID_GLASS" to "💧 Liquid Glass",
-                                        "M3_EXPRESSIVE_DOCK" to "⚡ M3 Dock",
                                         "MINIMAL_BUBBLE" to "🫧 Bubble",
                                         "M3_STANDARD" to "📱 Classic M3"
                                     )
                                     styles.forEach { (key, label) ->
                                         FilterChip(
-                                            selected = navBarStyle == key,
+                                            selected = navBarStyle == key || (key == "M3DOCK" && navBarStyle == "M3_EXPRESSIVE_DOCK"),
                                             onClick = { viewModel.setNavBarStyle(key) },
                                             label = { Text(label, fontSize = 11.sp) },
                                             modifier = Modifier.testTag("nav_style_$key")
@@ -741,18 +745,20 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     val physics = listOf(
+                                        "SMOOTH_GLIDE" to "🌊 Smooth Glide",
                                         "BOUNCY" to "🔮 Bouncy",
-                                        "SMOOTH" to "🌊 Smooth Glide",
                                         "FAST" to "⚡ Fast Physics",
                                         "SNAPPY" to "🎯 Snappy"
                                     )
                                     physics.forEach { (key, label) ->
                                         FilterChip(
-                                            selected = navAnimationSpeed == key,
+                                            selected = navAnimationSpeed == key || (key == "SMOOTH_GLIDE" && navAnimationSpeed == "SMOOTH"),
                                             onClick = { viewModel.setNavAnimationSpeed(key) },
                                             label = { Text(label, fontSize = 11.sp) },
                                             modifier = Modifier.testTag("anim_speed_$key")
@@ -1178,6 +1184,41 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                                         )
                                         Text(label, fontSize = 13.sp)
                                     }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        // Number Formatting Style Selection
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularIconBadge(icon = Icons.Default.Calculate)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text("Number Formatting Preference", fontWeight = FontWeight.Bold)
+                                    Text("Select separator style for live and main display", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    "STANDARD" to "1,234.56",
+                                    "EUROPEAN" to "1.234,56",
+                                    "INDIAN" to "12,34,567",
+                                    "SCIENTIFIC" to "1.23e4",
+                                    "PLAIN" to "1234.56"
+                                ).forEach { (fmtKey, label) ->
+                                    FilterChip(
+                                        selected = numberFormatStyle.equals(fmtKey, ignoreCase = true),
+                                        onClick = { viewModel.setNumberFormatStyle(fmtKey) },
+                                        label = { Text(label, fontSize = 11.sp) },
+                                        modifier = Modifier.testTag("num_format_chip_$fmtKey")
+                                    )
                                 }
                             }
                         }

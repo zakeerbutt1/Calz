@@ -76,33 +76,24 @@ fun LiquidGlassBottomBar(
         else -> 70.dp
     }
 
-    val outerShape = when (navBarStyle) {
-        "MINIMAL_BUBBLE" -> CircleShape
-        "M3_EXPRESSIVE_DOCK" -> RoundedCornerShape(24.dp)
-        "M3_STANDARD" -> RoundedCornerShape(16.dp)
+    val isBarInvisible = navBarStyle == "INVISIBLE" || navBarStyle == "TRANSPARENT" || blurOpacity == 0f
+
+    val outerShape = when {
+        isBarInvisible -> RoundedCornerShape(32.dp)
+        navBarStyle == "MINIMAL_BUBBLE" -> CircleShape
+        navBarStyle == "M3_EXPRESSIVE_DOCK" || navBarStyle == "M3DOCK" -> RoundedCornerShape(28.dp)
+        navBarStyle == "M3_STANDARD" -> RoundedCornerShape(16.dp)
         else -> RoundedCornerShape(32.dp) // LIQUID_GLASS
     }
 
     val springSpec = when (animSpeed) {
-        "SMOOTH" -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy)
+        "SMOOTH_GLIDE", "SMOOTH" -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy)
         "FAST" -> spring<Float>(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioNoBouncy)
         "SNAPPY" -> spring<Float>(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioLowBouncy)
         else -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioMediumBouncy) // BOUNCY
     }
 
-    val containerAlpha = blurOpacity.coerceIn(0.2f, 1.0f)
-
-    val blurModifier = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-        Modifier.graphicsLayer {
-            renderEffect = android.graphics.RenderEffect.createBlurEffect(
-                25f,
-                25f,
-                android.graphics.Shader.TileMode.CLAMP
-            ).asComposeRenderEffect()
-        }
-    } else {
-        Modifier
-    }
+    val containerAlpha = blurOpacity.coerceIn(0.0f, 1.0f)
 
     Surface(
         modifier = modifier
@@ -111,8 +102,8 @@ fun LiquidGlassBottomBar(
             .height(barHeight)
             .clip(outerShape),
         shape = outerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = containerAlpha.coerceIn(0.65f, 0.92f)),
-        border = BorderStroke(
+        color = if (isBarInvisible) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = containerAlpha.coerceIn(0.2f, 0.95f)),
+        border = if (isBarInvisible) null else BorderStroke(
             1.2.dp,
             Brush.verticalGradient(
                 colors = listOf(
@@ -121,7 +112,7 @@ fun LiquidGlassBottomBar(
                 )
             )
         ),
-        shadowElevation = 8.dp
+        shadowElevation = if (isBarInvisible) 0.dp else 8.dp
     ) {
         BoxWithConstraints(
             modifier = Modifier

@@ -486,7 +486,7 @@ fun HistoryItemCard(
                 .clickable { onItemClick() },
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            border = if (showGridlines) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)) else null
+            border = if (showGridlines) BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)) else null
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
@@ -505,7 +505,7 @@ fun HistoryItemCard(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        if (!entry.details.isNull_or_blank()) {
+                        if (!entry.details.isNullOrBlank()) {
                             Text(" • ${entry.details}", style = MaterialTheme.typography.labelSmall)
                         }
                         Text(" • $dateStr", style = MaterialTheme.typography.labelSmall)
@@ -521,7 +521,7 @@ fun HistoryItemCard(
                 }
 
                 if (showGridlines) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                 }
 
                 // Custom Note if exists
@@ -533,7 +533,7 @@ fun HistoryItemCard(
                         color = MaterialTheme.colorScheme.tertiary
                     )
                     if (showGridlines) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                     }
                 }
 
@@ -545,7 +545,7 @@ fun HistoryItemCard(
                 )
 
                 if (showGridlines) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                 }
 
                 Text(
@@ -557,7 +557,7 @@ fun HistoryItemCard(
                 )
 
                 if (showGridlines) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                 }
 
                 // Action Row

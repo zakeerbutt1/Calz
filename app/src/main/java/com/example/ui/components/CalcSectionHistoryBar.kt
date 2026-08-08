@@ -59,39 +59,45 @@ import com.example.data.db.CalculationEntity
 fun CustomHistoryGridline(
     style: String,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    color: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
 ) {
+    val effectiveColor = if (color == MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f) || color == MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
+    } else {
+        color
+    }
+
     when (style) {
-        "SOLID" -> HorizontalDivider(modifier = modifier, color = color)
+        "SOLID" -> HorizontalDivider(modifier = modifier, thickness = 1.5.dp, color = effectiveColor)
         "DOTTED" -> Canvas(
             modifier = modifier
                 .fillMaxWidth()
-                .height(1.dp)
+                .height(3.dp)
         ) {
-            val pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f), 0f)
+            val pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 6f), 0f)
             drawLine(
-                color = color,
+                color = effectiveColor,
                 start = Offset(0f, size.height / 2),
                 end = Offset(size.width, size.height / 2),
-                strokeWidth = 2f,
+                strokeWidth = 3f,
                 pathEffect = pathEffect
             )
         }
         "DASHED" -> Canvas(
             modifier = modifier
                 .fillMaxWidth()
-                .height(1.dp)
+                .height(3.dp)
         ) {
             val pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 8f), 0f)
             drawLine(
-                color = color,
+                color = effectiveColor,
                 start = Offset(0f, size.height / 2),
                 end = Offset(size.width, size.height / 2),
-                strokeWidth = 2f,
+                strokeWidth = 3f,
                 pathEffect = pathEffect
             )
         }
-        else -> Spacer(modifier = Modifier.height(0.dp))
+        else -> HorizontalDivider(modifier = modifier, thickness = 1.dp, color = effectiveColor)
     }
 }
 

@@ -173,6 +173,25 @@ val defaultRates = mapOf(
     "AMD" to 388.0
 )
 
+fun getFlagEmojiForCurrency(code: String): String {
+    val uppercase = code.uppercase(Locale.US)
+    val customFlags = mapOf(
+        "EUR" to "🇪🇺", "USD" to "🇺🇸", "GBP" to "🇬🇧", "ANG" to "🇸🇽",
+        "XCD" to "🇦🇮", "XOF" to "🇸🇳", "XAF" to "🇨🇲", "XPF" to "🇵🇫",
+        "BTC" to "₿", "ETH" to "Ξ", "XAU" to "🥇", "XAG" to "🥈"
+    )
+    if (customFlags.containsKey(uppercase)) return customFlags[uppercase]!!
+    if (uppercase.length >= 2) {
+        val countryCode = uppercase.substring(0, 2)
+        if (countryCode.all { it in 'A'..'Z' }) {
+            val firstChar = Character.codePointAt(countryCode, 0) - 0x41 + 0x1F1E6
+            val secondChar = Character.codePointAt(countryCode, 1) - 0x41 + 0x1F1E6
+            return String(Character.toChars(firstChar)) + String(Character.toChars(secondChar))
+        }
+    }
+    return "🌐"
+}
+
 object CurrencyRepository {
 
     suspend fun fetchRealtimeRates(): ExchangeRatesState = withContext(Dispatchers.IO) {
@@ -189,14 +208,16 @@ object CurrencyRepository {
                 val ratesObj = json.getJSONObject("rates")
 
                 val ratesMap = mutableMapOf<String, Double>()
-                val dynamicCurrencies = defaultCurrencies.toMutableList()
-                val existingCodes = defaultCurrencies.map { it.code }.toSet()
+                val dynamicCurrencies = defaultCurrencies.map {
+                    if (it.flag == "🌐") it.copy(flag = getFlagEmojiForCurrency(it.code)) else it
+                }.toMutableList()
+                val existingCodes = dynamicCurrencies.map { it.code }.toSet()
 
                 for (key in ratesObj.keys()) {
                     val rate = ratesObj.getDouble(key)
                     ratesMap[key] = rate
                     if (!existingCodes.contains(key)) {
-                        dynamicCurrencies.add(CurrencyInfo(key, "$key Currency", "🌐"))
+                        dynamicCurrencies.add(CurrencyInfo(key, "$key Currency", getFlagEmojiForCurrency(key)))
                     }
                 }
 

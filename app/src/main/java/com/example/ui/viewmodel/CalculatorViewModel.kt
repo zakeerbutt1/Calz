@@ -47,12 +47,21 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _biometricLockEnabled = MutableStateFlow(prefs.getBoolean("biometric_lock_enabled", false))
     val biometricLockEnabled: StateFlow<Boolean> = _biometricLockEnabled.asStateFlow()
 
-    private val _isAppLocked = MutableStateFlow(_appPin.value.isNotEmpty())
+    private val _isAppLocked = MutableStateFlow(_appPin.value.isNotEmpty() || _biometricLockEnabled.value)
     val isAppLocked: StateFlow<Boolean> = _isAppLocked.asStateFlow()
 
     // --- DISPLAY & PREFERENCES SETTINGS ---
     private val _decimalPrecision = MutableStateFlow(prefs.getInt("decimal_precision", -1))
     val decimalPrecision: StateFlow<Int> = _decimalPrecision.asStateFlow()
+
+    private val _numberFormatStyle = MutableStateFlow(prefs.getString("number_format_style", "STANDARD") ?: "STANDARD")
+    val numberFormatStyle: StateFlow<String> = _numberFormatStyle.asStateFlow()
+
+    fun setNumberFormatStyle(style: String) {
+        _numberFormatStyle.value = style
+        prefs.edit().putString("number_format_style", style).apply()
+        updatePreview()
+    }
 
     private val _themePreset = MutableStateFlow(prefs.getString("theme_preset", "MATERIAL_YOU") ?: "MATERIAL_YOU")
     val themePreset: StateFlow<String> = _themePreset.asStateFlow()
@@ -87,7 +96,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _displayWidthPaddingDp = MutableStateFlow(prefs.getInt("display_width_padding_dp", 12))
     val displayWidthPaddingDp: StateFlow<Int> = _displayWidthPaddingDp.asStateFlow()
 
-    private val _displayCornerRadiusDp = MutableStateFlow(prefs.getInt("display_corner_radius_dp", 28))
+    private val _displayCornerRadiusDp = MutableStateFlow(prefs.getInt("display_corner_radius_dp", 50))
     val displayCornerRadiusDp: StateFlow<Int> = _displayCornerRadiusDp.asStateFlow()
 
     private val _displayMainFontSizeSp = MutableStateFlow(prefs.getInt("display_main_font_size_sp", 34))
@@ -115,10 +124,10 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _keypadGridSpacingDp = MutableStateFlow(prefs.getInt("keypad_grid_spacing_dp", 6))
     val keypadGridSpacingDp: StateFlow<Int> = _keypadGridSpacingDp.asStateFlow()
 
-    private val _keypadBtnCornerRadiusDp = MutableStateFlow(prefs.getInt("keypad_btn_corner_radius_dp", 18))
+    private val _keypadBtnCornerRadiusDp = MutableStateFlow(prefs.getInt("keypad_btn_corner_radius_dp", 50))
     val keypadBtnCornerRadiusDp: StateFlow<Int> = _keypadBtnCornerRadiusDp.asStateFlow()
 
-    private val _keypadBtnFontSizeSp = MutableStateFlow(prefs.getInt("keypad_btn_font_size_sp", 20))
+    private val _keypadBtnFontSizeSp = MutableStateFlow(prefs.getInt("keypad_btn_font_size_sp", 22))
     val keypadBtnFontSizeSp: StateFlow<Int> = _keypadBtnFontSizeSp.asStateFlow()
 
     private val _lockKeypadHeight = MutableStateFlow(prefs.getBoolean("lock_keypad_height", true))
@@ -194,16 +203,16 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _pillNavStyle = MutableStateFlow(prefs.getBoolean("pill_nav_style", true))
     val pillNavStyle: StateFlow<Boolean> = _pillNavStyle.asStateFlow()
 
-    private val _navBarStyle = MutableStateFlow(prefs.getString("nav_bar_style", "LIQUID_GLASS") ?: "LIQUID_GLASS")
+    private val _navBarStyle = MutableStateFlow(prefs.getString("nav_bar_style", "M3DOCK") ?: "M3DOCK")
     val navBarStyle: StateFlow<String> = _navBarStyle.asStateFlow()
 
     private val _navBarBlurOpacity = MutableStateFlow(prefs.getFloat("nav_bar_blur_opacity", 1.0f))
     val navBarBlurOpacity: StateFlow<Float> = _navBarBlurOpacity.asStateFlow()
 
-    private val _navAnimationSpeed = MutableStateFlow(prefs.getString("nav_anim_speed", "BOUNCY") ?: "BOUNCY")
+    private val _navAnimationSpeed = MutableStateFlow(prefs.getString("nav_anim_speed", "SMOOTH_GLIDE") ?: "SMOOTH_GLIDE")
     val navAnimationSpeed: StateFlow<String> = _navAnimationSpeed.asStateFlow()
 
-    private val _iconOnlyNav = MutableStateFlow(prefs.getBoolean("icon_only_nav", false))
+    private val _iconOnlyNav = MutableStateFlow(prefs.getBoolean("icon_only_nav", true))
     val iconOnlyNav: StateFlow<Boolean> = _iconOnlyNav.asStateFlow()
 
     private val _navIndicatorSize = MutableStateFlow(prefs.getString("nav_indicator_size", "STANDARD") ?: "STANDARD")
