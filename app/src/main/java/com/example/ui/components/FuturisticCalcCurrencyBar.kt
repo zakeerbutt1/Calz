@@ -118,6 +118,9 @@ fun FuturisticCalcCurrencyBar(
     decimals: Int = 2,
     showToggle: Boolean = true,
     isToggleActive: Boolean = true,
+    toggleAlignment: String = "LEFT",
+    showGuide: Boolean = true,
+    showThemeStudio: Boolean = true,
     toggleEnabledAction: String = "LIVE_CONVERT",
     toggleDisabledAction: String = "HIDE_RATE_PILL",
     onToggleActiveChanged: (Boolean) -> Unit = {},
@@ -197,7 +200,7 @@ fun FuturisticCalcCurrencyBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (showToggle) {
+                if (showToggle && toggleAlignment == "LEFT") {
                     CurrencyHeaderToggleSwitch(
                         checked = isToggleActive,
                         onCheckedChange = onToggleActiveChanged
@@ -360,11 +363,19 @@ fun FuturisticCalcCurrencyBar(
                 // HIDE_RATE_PILL: shows clean empty space so math mode is uninterrupted!
             }
 
-            // Right: Settings Gear + Guide + Theme Studio
+            // Right: Settings Gear + Right Toggle Switch + Guide + Theme Studio
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+                if (showToggle && toggleAlignment == "RIGHT") {
+                    CurrencyHeaderToggleSwitch(
+                        checked = isToggleActive,
+                        onCheckedChange = onToggleActiveChanged
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                }
+
                 IconButton(
                     onClick = onOpenCurrencySettings,
                     modifier = Modifier
@@ -379,32 +390,36 @@ fun FuturisticCalcCurrencyBar(
                     )
                 }
 
-                IconButton(
-                    onClick = onOpenGuide,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .testTag("calc_guide_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                        contentDescription = "Calculation Guide",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
-                    )
+                if (showGuide) {
+                    IconButton(
+                        onClick = onOpenGuide,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .testTag("calc_guide_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                            contentDescription = "Calculation Guide",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
                 }
 
-                IconButton(
-                    onClick = onOpenThemeStudio,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .testTag("quick_customize_btn")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Palette,
-                        contentDescription = "Expressive Theme Studio",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(17.dp)
-                    )
+                if (showThemeStudio) {
+                    IconButton(
+                        onClick = onOpenThemeStudio,
+                        modifier = Modifier
+                            .size(30.dp)
+                            .testTag("quick_customize_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = "Expressive Theme Studio",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
                 }
             }
         }

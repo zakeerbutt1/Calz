@@ -61,6 +61,7 @@ import com.example.data.db.CalculationEntity
 fun CustomHistoryGridline(
     style: String,
     modifier: Modifier = Modifier,
+    strokeWidthDp: Float = 1.5f,
     color: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
 ) {
     val effectiveColor = if (color == MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f) || color == MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) {
@@ -69,37 +70,39 @@ fun CustomHistoryGridline(
         color
     }
 
+    val sw = strokeWidthDp.coerceIn(0.5f, 6.0f)
+
     when (style) {
-        "SOLID" -> HorizontalDivider(modifier = modifier, thickness = 1.5.dp, color = effectiveColor)
+        "SOLID" -> HorizontalDivider(modifier = modifier, thickness = sw.dp, color = effectiveColor)
         "DOTTED" -> Canvas(
             modifier = modifier
                 .fillMaxWidth()
-                .height(3.dp)
+                .height((sw + 2f).dp)
         ) {
             val pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 6f), 0f)
             drawLine(
                 color = effectiveColor,
                 start = Offset(0f, size.height / 2),
                 end = Offset(size.width, size.height / 2),
-                strokeWidth = 3f,
+                strokeWidth = sw * 2f,
                 pathEffect = pathEffect
             )
         }
         "DASHED" -> Canvas(
             modifier = modifier
                 .fillMaxWidth()
-                .height(3.dp)
+                .height((sw + 2f).dp)
         ) {
             val pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 8f), 0f)
             drawLine(
                 color = effectiveColor,
                 start = Offset(0f, size.height / 2),
                 end = Offset(size.width, size.height / 2),
-                strokeWidth = 3f,
+                strokeWidth = sw * 2f,
                 pathEffect = pathEffect
             )
         }
-        else -> HorizontalDivider(modifier = modifier, thickness = 1.dp, color = effectiveColor)
+        else -> HorizontalDivider(modifier = modifier, thickness = sw.dp, color = effectiveColor)
     }
 }
 
@@ -109,6 +112,8 @@ fun CalcSectionHistoryBar(
     maxItemsCount: Int = 3,
     gridlineStyle: String = "SOLID",
     showGridlines: Boolean = true,
+    strokeWidthDp: Float = 1.5f,
+    showItemDividers: Boolean = true,
     autoScrollTop: Boolean = true,
     itemSpacingDp: Int = 6,
     isAdaptive: Boolean = true,
@@ -217,7 +222,7 @@ fun CalcSectionHistoryBar(
             }
 
             if (showGridlines && gridlineStyle != "NONE") {
-                CustomHistoryGridline(style = gridlineStyle, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                CustomHistoryGridline(style = gridlineStyle, strokeWidthDp = strokeWidthDp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             }
 
             Spacer(modifier = Modifier.height(itemSpacingDp.dp.coerceIn(2.dp, 16.dp)))
@@ -304,9 +309,10 @@ fun CalcSectionHistoryBar(
                             }
                         }
 
-                        if (index < displayedList.size - 1 && gridlineStyle != "NONE") {
+                        if (showItemDividers && showGridlines && index < displayedList.size - 1 && gridlineStyle != "NONE") {
                             CustomHistoryGridline(
                                 style = gridlineStyle,
+                                strokeWidthDp = strokeWidthDp,
                                 modifier = Modifier.padding(vertical = (itemSpacingDp / 2).dp.coerceIn(1.dp, 6.dp)),
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                             )

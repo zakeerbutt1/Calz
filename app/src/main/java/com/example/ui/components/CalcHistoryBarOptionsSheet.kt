@@ -51,6 +51,8 @@ fun CalcHistoryBarOptionsSheet(
 
     val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
+    val calcHistoryGridlineStrokeWidthDp by viewModel.calcHistoryGridlineStrokeWidthDp.collectAsStateWithLifecycle()
+    val calcHistoryShowItemDividers by viewModel.calcHistoryShowItemDividers.collectAsStateWithLifecycle()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -113,6 +115,7 @@ fun CalcHistoryBarOptionsSheet(
 
                     if (calcHistoryShowGridlines) {
                         HorizontalDivider()
+
                         Text("Gridline Pattern Style:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -132,11 +135,52 @@ fun CalcHistoryBarOptionsSheet(
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text("Gridline Thickness / Weight (Girdling):", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                1.0f to "1.0dp",
+                                1.5f to "1.5dp",
+                                2.0f to "2.0dp",
+                                3.0f to "3.0dp",
+                                4.0f to "4.0dp"
+                            ).forEach { (wVal, label) ->
+                                ElevatedFilterChip(
+                                    selected = kotlin.math.abs(calcHistoryGridlineStrokeWidthDp - wVal) < 0.1f,
+                                    onClick = { viewModel.setCalcHistoryGridlineStrokeWidthDp(wVal) },
+                                    label = { Text(label, fontSize = 12.sp) },
+                                    modifier = Modifier.weight(1f).testTag("gridline_stroke_$wVal")
+                                )
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Dividers Between History Items", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                Text("Show separator gridlines between calculation history rows", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = calcHistoryShowItemDividers,
+                                onCheckedChange = { viewModel.setCalcHistoryShowItemDividers(it) },
+                                modifier = Modifier.testTag("show_item_dividers_switch")
+                            )
+                        }
                     }
                 }
             }
 
-            // CARD 2: Auto-Scroll Customization (Top vs Bottom)
+            // CARD 2: Auto-Scroll Customization (Up/Top vs Down/Bottom)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -148,23 +192,30 @@ fun CalcHistoryBarOptionsSheet(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text("Auto-Scroll Direction", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Choose whether new calculation results automatically scroll to the top or bottom of the history list",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Auto-Scroll Direction", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                            Text(
-                                if (calcHistoryAutoScrollTop) "Latest calculation auto scrolls to TOP" else "Latest calculation auto scrolls to BOTTOM",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Switch(
-                            checked = calcHistoryAutoScrollTop,
-                            onCheckedChange = { viewModel.setCalcHistoryAutoScrollTop(it) },
-                            modifier = Modifier.testTag("auto_scroll_top_switch")
+                        ElevatedFilterChip(
+                            selected = calcHistoryAutoScrollTop,
+                            onClick = { viewModel.setCalcHistoryAutoScrollTop(true) },
+                            label = { Text("Auto Scroll UP (Top)", fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f).testTag("auto_scroll_up_chip")
+                        )
+                        ElevatedFilterChip(
+                            selected = !calcHistoryAutoScrollTop,
+                            onClick = { viewModel.setCalcHistoryAutoScrollTop(false) },
+                            label = { Text("Auto Scroll DOWN (Bottom)", fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f).testTag("auto_scroll_down_chip")
                         )
                     }
                 }

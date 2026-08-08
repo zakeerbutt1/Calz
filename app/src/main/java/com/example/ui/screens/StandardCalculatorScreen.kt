@@ -123,10 +123,15 @@ fun StandardCalculatorScreen(
     val calcCurrencyDecimals by viewModel.calcCurrencyDecimals.collectAsStateWithLifecycle()
     val calcCurrencyHeaderShowToggle by viewModel.calcCurrencyHeaderShowToggle.collectAsStateWithLifecycle()
     val calcCurrencyToggleActive by viewModel.calcCurrencyToggleActive.collectAsStateWithLifecycle()
+    val calcCurrencyToggleAlignment by viewModel.calcCurrencyToggleAlignment.collectAsStateWithLifecycle()
+    val calcCurrencyShowGuide by viewModel.calcCurrencyShowGuide.collectAsStateWithLifecycle()
+    val calcCurrencyShowThemeStudio by viewModel.calcCurrencyShowThemeStudio.collectAsStateWithLifecycle()
     val calcCurrencyToggleEnabledAction by viewModel.calcCurrencyToggleEnabledAction.collectAsStateWithLifecycle()
     val calcCurrencyToggleDisabledAction by viewModel.calcCurrencyToggleDisabledAction.collectAsStateWithLifecycle()
     val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
+    val calcHistoryGridlineStrokeWidthDp by viewModel.calcHistoryGridlineStrokeWidthDp.collectAsStateWithLifecycle()
+    val calcHistoryShowItemDividers by viewModel.calcHistoryShowItemDividers.collectAsStateWithLifecycle()
 
     // Granular layout customization states
     val displayHeightDp by viewModel.displayHeightDp.collectAsStateWithLifecycle()
@@ -209,6 +214,9 @@ fun StandardCalculatorScreen(
                             decimals = calcCurrencyDecimals,
                             showToggle = calcCurrencyHeaderShowToggle,
                             isToggleActive = calcCurrencyToggleActive,
+                            toggleAlignment = calcCurrencyToggleAlignment,
+                            showGuide = calcCurrencyShowGuide,
+                            showThemeStudio = calcCurrencyShowThemeStudio,
                             toggleEnabledAction = calcCurrencyToggleEnabledAction,
                             toggleDisabledAction = calcCurrencyToggleDisabledAction,
                             onToggleActiveChanged = { viewModel.setCalcCurrencyToggleActive(it) },
@@ -340,6 +348,8 @@ fun StandardCalculatorScreen(
                             maxItemsCount = calcHistoryMaxItemsCount,
                             gridlineStyle = calcHistoryGridlineStyle,
                             showGridlines = calcHistoryShowGridlines,
+                            strokeWidthDp = calcHistoryGridlineStrokeWidthDp,
+                            showItemDividers = calcHistoryShowItemDividers,
                             autoScrollTop = calcHistoryAutoScrollTop,
                             itemSpacingDp = calcHistoryItemSpacingDp,
                             isAdaptive = calcHistoryIsAdaptive,
@@ -392,6 +402,9 @@ fun StandardCalculatorScreen(
                         decimals = calcCurrencyDecimals,
                         showToggle = calcCurrencyHeaderShowToggle,
                         isToggleActive = calcCurrencyToggleActive,
+                        toggleAlignment = calcCurrencyToggleAlignment,
+                        showGuide = calcCurrencyShowGuide,
+                        showThemeStudio = calcCurrencyShowThemeStudio,
                         toggleEnabledAction = calcCurrencyToggleEnabledAction,
                         toggleDisabledAction = calcCurrencyToggleDisabledAction,
                         onToggleActiveChanged = { viewModel.setCalcCurrencyToggleActive(it) },

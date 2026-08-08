@@ -80,6 +80,8 @@ fun ScientificCalculatorScreen(
 
     val calcHistoryGridlineStyle by viewModel.calcHistoryGridlineStyle.collectAsStateWithLifecycle()
     val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
+    val calcHistoryGridlineStrokeWidthDp by viewModel.calcHistoryGridlineStrokeWidthDp.collectAsStateWithLifecycle()
+    val calcHistoryShowItemDividers by viewModel.calcHistoryShowItemDividers.collectAsStateWithLifecycle()
     val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryItemSpacingDp by viewModel.calcHistoryItemSpacingDp.collectAsStateWithLifecycle()
     val calcHistoryMaxItemsCount by viewModel.calcHistoryMaxItemsCount.collectAsStateWithLifecycle()
@@ -90,6 +92,9 @@ fun ScientificCalculatorScreen(
     val calcCurrencyDecimals by viewModel.calcCurrencyDecimals.collectAsStateWithLifecycle()
     val calcCurrencyHeaderShowToggle by viewModel.calcCurrencyHeaderShowToggle.collectAsStateWithLifecycle()
     val calcCurrencyToggleActive by viewModel.calcCurrencyToggleActive.collectAsStateWithLifecycle()
+    val calcCurrencyToggleAlignment by viewModel.calcCurrencyToggleAlignment.collectAsStateWithLifecycle()
+    val calcCurrencyShowGuide by viewModel.calcCurrencyShowGuide.collectAsStateWithLifecycle()
+    val calcCurrencyShowThemeStudio by viewModel.calcCurrencyShowThemeStudio.collectAsStateWithLifecycle()
     val calcCurrencyToggleEnabledAction by viewModel.calcCurrencyToggleEnabledAction.collectAsStateWithLifecycle()
     val calcCurrencyToggleDisabledAction by viewModel.calcCurrencyToggleDisabledAction.collectAsStateWithLifecycle()
 
@@ -128,6 +133,8 @@ fun ScientificCalculatorScreen(
                     maxItemsCount = calcHistoryMaxItemsCount,
                     gridlineStyle = calcHistoryGridlineStyle,
                     showGridlines = calcHistoryShowGridlines,
+                    strokeWidthDp = calcHistoryGridlineStrokeWidthDp,
+                    showItemDividers = calcHistoryShowItemDividers,
                     autoScrollTop = calcHistoryAutoScrollTop,
                     itemSpacingDp = calcHistoryItemSpacingDp,
                     isAdaptive = calcHistoryIsAdaptive,
@@ -214,6 +221,9 @@ fun ScientificCalculatorScreen(
                     decimals = calcCurrencyDecimals,
                     showToggle = calcCurrencyHeaderShowToggle,
                     isToggleActive = calcCurrencyToggleActive,
+                    toggleAlignment = calcCurrencyToggleAlignment,
+                    showGuide = calcCurrencyShowGuide,
+                    showThemeStudio = calcCurrencyShowThemeStudio,
                     toggleEnabledAction = calcCurrencyToggleEnabledAction,
                     toggleDisabledAction = calcCurrencyToggleDisabledAction,
                     onToggleActiveChanged = { viewModel.setCalcCurrencyToggleActive(it) },

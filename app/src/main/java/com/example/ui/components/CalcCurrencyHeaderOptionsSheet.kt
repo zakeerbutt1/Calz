@@ -59,6 +59,9 @@ fun CalcCurrencyHeaderOptionsSheet(
     val calcCurrencyDecimals by viewModel.calcCurrencyDecimals.collectAsStateWithLifecycle()
     val calcCurrencyHeaderShowToggle by viewModel.calcCurrencyHeaderShowToggle.collectAsStateWithLifecycle()
     val calcCurrencyToggleActive by viewModel.calcCurrencyToggleActive.collectAsStateWithLifecycle()
+    val calcCurrencyToggleAlignment by viewModel.calcCurrencyToggleAlignment.collectAsStateWithLifecycle()
+    val calcCurrencyShowGuide by viewModel.calcCurrencyShowGuide.collectAsStateWithLifecycle()
+    val calcCurrencyShowThemeStudio by viewModel.calcCurrencyShowThemeStudio.collectAsStateWithLifecycle()
     val calcCurrencyToggleEnabledAction by viewModel.calcCurrencyToggleEnabledAction.collectAsStateWithLifecycle()
     val calcCurrencyToggleDisabledAction by viewModel.calcCurrencyToggleDisabledAction.collectAsStateWithLifecycle()
 
@@ -262,6 +265,30 @@ fun CalcCurrencyHeaderOptionsSheet(
                         if (calcCurrencyHeaderShowToggle) {
                             HorizontalDivider()
 
+                            // Toggle Switch Alignment Option
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Toggle Switch Alignment", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    ElevatedFilterChip(
+                                        selected = calcCurrencyToggleAlignment == "LEFT",
+                                        onClick = { viewModel.setCalcCurrencyToggleAlignment("LEFT") },
+                                        label = { Text("Left Align", fontSize = 12.sp) },
+                                        modifier = Modifier.weight(1f).testTag("toggle_align_left")
+                                    )
+                                    ElevatedFilterChip(
+                                        selected = calcCurrencyToggleAlignment == "RIGHT",
+                                        onClick = { viewModel.setCalcCurrencyToggleAlignment("RIGHT") },
+                                        label = { Text("Right Align", fontSize = 12.sp) },
+                                        modifier = Modifier.weight(1f).testTag("toggle_align_right")
+                                    )
+                                }
+                            }
+
+                            HorizontalDivider()
+
                             // Toggle ENABLED Action
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("When Toggle is ENABLED (Active):", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
@@ -298,6 +325,65 @@ fun CalcCurrencyHeaderOptionsSheet(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+
+                // CARD 5: Header Action Buttons Visibility (Guide & Theme Studio)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Header Quick Action Icons Visibility",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Enable or disable individual quick action buttons shown on the right side of the currency header",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Show Calculation Guide Icon (?)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                Text("Quick access to calculation guide and formula tips", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = calcCurrencyShowGuide,
+                                onCheckedChange = { viewModel.setCalcCurrencyShowGuide(it) },
+                                modifier = Modifier.testTag("show_currency_guide_switch")
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Show Theme Studio Icon (Palette)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                Text("Quick access to color theme and style customization", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = calcCurrencyShowThemeStudio,
+                                onCheckedChange = { viewModel.setCalcCurrencyShowThemeStudio(it) },
+                                modifier = Modifier.testTag("show_currency_theme_studio_switch")
+                            )
                         }
                     }
                 }

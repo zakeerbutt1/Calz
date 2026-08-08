@@ -166,6 +166,12 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _calcHistoryShowGridlines = MutableStateFlow(prefs.getBoolean("calc_history_show_gridlines", true))
     val calcHistoryShowGridlines: StateFlow<Boolean> = _calcHistoryShowGridlines.asStateFlow()
 
+    private val _calcHistoryGridlineStrokeWidthDp = MutableStateFlow(prefs.getFloat("calc_history_gridline_stroke_width_dp", 1.5f))
+    val calcHistoryGridlineStrokeWidthDp: StateFlow<Float> = _calcHistoryGridlineStrokeWidthDp.asStateFlow()
+
+    private val _calcHistoryShowItemDividers = MutableStateFlow(prefs.getBoolean("calc_history_show_item_dividers", true))
+    val calcHistoryShowItemDividers: StateFlow<Boolean> = _calcHistoryShowItemDividers.asStateFlow()
+
     private val _calcHistoryAutoScrollTop = MutableStateFlow(prefs.getBoolean("calc_history_auto_scroll_top", true))
     val calcHistoryAutoScrollTop: StateFlow<Boolean> = _calcHistoryAutoScrollTop.asStateFlow()
 
@@ -193,6 +199,15 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _calcCurrencyToggleActive = MutableStateFlow(prefs.getBoolean("calc_currency_toggle_active", true))
     val calcCurrencyToggleActive: StateFlow<Boolean> = _calcCurrencyToggleActive.asStateFlow()
+
+    private val _calcCurrencyToggleAlignment = MutableStateFlow(prefs.getString("calc_currency_toggle_alignment", "LEFT") ?: "LEFT")
+    val calcCurrencyToggleAlignment: StateFlow<String> = _calcCurrencyToggleAlignment.asStateFlow()
+
+    private val _calcCurrencyShowGuide = MutableStateFlow(prefs.getBoolean("calc_currency_show_guide", true))
+    val calcCurrencyShowGuide: StateFlow<Boolean> = _calcCurrencyShowGuide.asStateFlow()
+
+    private val _calcCurrencyShowThemeStudio = MutableStateFlow(prefs.getBoolean("calc_currency_show_theme_studio", true))
+    val calcCurrencyShowThemeStudio: StateFlow<Boolean> = _calcCurrencyShowThemeStudio.asStateFlow()
 
     private val _calcCurrencyToggleEnabledAction = MutableStateFlow(prefs.getString("calc_currency_toggle_enabled_action", "LIVE_CONVERT") ?: "LIVE_CONVERT")
     val calcCurrencyToggleEnabledAction: StateFlow<String> = _calcCurrencyToggleEnabledAction.asStateFlow()
@@ -1199,6 +1214,31 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun setCalcCurrencyToggleDisabledAction(action: String) {
         _calcCurrencyToggleDisabledAction.value = action
         prefs.edit().putString("calc_currency_toggle_disabled_action", action).apply()
+    }
+
+    fun setCalcCurrencyToggleAlignment(alignment: String) {
+        _calcCurrencyToggleAlignment.value = alignment
+        prefs.edit().putString("calc_currency_toggle_alignment", alignment).apply()
+    }
+
+    fun setCalcCurrencyShowGuide(show: Boolean) {
+        _calcCurrencyShowGuide.value = show
+        prefs.edit().putBoolean("calc_currency_show_guide", show).apply()
+    }
+
+    fun setCalcCurrencyShowThemeStudio(show: Boolean) {
+        _calcCurrencyShowThemeStudio.value = show
+        prefs.edit().putBoolean("calc_currency_show_theme_studio", show).apply()
+    }
+
+    fun setCalcHistoryGridlineStrokeWidthDp(width: Float) {
+        _calcHistoryGridlineStrokeWidthDp.value = width
+        prefs.edit().putFloat("calc_history_gridline_stroke_width_dp", width).apply()
+    }
+
+    fun setCalcHistoryShowItemDividers(show: Boolean) {
+        _calcHistoryShowItemDividers.value = show
+        prefs.edit().putBoolean("calc_history_show_item_dividers", show).apply()
     }
 
     fun setCalcHistoryExpanded(expanded: Boolean) {
