@@ -38,7 +38,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -229,12 +231,19 @@ fun CalcSectionHistoryBar(
             } else {
                 // History Items List
                 val maxHeightDp = if (isExpanded) 220.dp else if (compactView) 85.dp else (maxItemsCount * 36 + 10).dp.coerceIn(70.dp, 160.dp)
+                val listState = rememberLazyListState()
+
+                LaunchedEffect(historyList.firstOrNull()?.id) {
+                    if (historyList.isNotEmpty()) {
+                        listState.animateScrollToItem(0)
+                    }
+                }
 
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxHeightDp),
-                    reverseLayout = !isExpanded,
                     verticalArrangement = Arrangement.spacedBy(itemSpacingDp.dp)
                 ) {
                     itemsIndexed(displayedList, key = { _, item -> item.id }) { index, item ->

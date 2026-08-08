@@ -42,6 +42,7 @@ import com.example.ui.components.CalcHistoryBarOptionsSheet
 import com.example.ui.components.CalcSectionHistoryBar
 import com.example.ui.components.CalculationGuideSheet
 import com.example.ui.components.DisplayPanel
+import com.example.ui.components.FuturisticCalcCurrencyBar
 import com.example.ui.components.HistoryItemActionSheet
 import com.example.ui.components.ThemeSelectionBottomSheet
 import com.example.ui.viewmodel.CalculatorViewModel
@@ -61,6 +62,10 @@ fun ScientificCalculatorScreen(
     val isDegreeMode by viewModel.isDegreeMode.collectAsStateWithLifecycle()
     val memoryValue by viewModel.memoryValue.collectAsStateWithLifecycle()
     val isInvMode by viewModel.isInvMode.collectAsStateWithLifecycle()
+
+    val fromCurrency by viewModel.fromCurrency.collectAsStateWithLifecycle()
+    val toCurrency by viewModel.toCurrency.collectAsStateWithLifecycle()
+    val exchangeState by viewModel.exchangeState.collectAsStateWithLifecycle()
 
     val topHistoryBannerVisible by viewModel.topHistoryBannerVisible.collectAsStateWithLifecycle()
     val historyList by viewModel.allRecentHistory.collectAsStateWithLifecycle()
@@ -183,40 +188,23 @@ fun ScientificCalculatorScreen(
                         )
                     )
                 }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { showGuideSheet = true },
-                        modifier = Modifier.testTag("sci_guide_btn")
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.HelpOutline,
-                            contentDescription = "Guide",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    IconButton(
-                        onClick = { showThemeStudioSheet = true },
-                        modifier = Modifier.testTag("sci_theme_btn")
-                    ) {
-                        Icon(
-                            Icons.Default.Palette,
-                            contentDescription = "Theme Studio",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    IconButton(
-                        onClick = { viewModel.onDeleteChar() },
-                        modifier = Modifier.testTag("sci_backspace_btn")
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Backspace,
-                            contentDescription = "Backspace",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
             }
+
+            // Futuristic Live Currency Conversion Bar
+            FuturisticCalcCurrencyBar(
+                expression = expression,
+                previewResult = previewResult,
+                fromCurrency = fromCurrency,
+                toCurrency = toCurrency,
+                exchangeState = exchangeState,
+                onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
+                onSelectToCurrency = { viewModel.selectToCurrency(it) },
+                onSwapCurrencies = { viewModel.swapCurrencies() },
+                onInsertValueToCalc = { viewModel.onAppendInput(it) },
+                onOpenThemeStudio = { showThemeStudioSheet = true },
+                onOpenGuide = { showGuideSheet = true },
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+            )
 
             // Scientific Keypad Matrix
             Surface(
