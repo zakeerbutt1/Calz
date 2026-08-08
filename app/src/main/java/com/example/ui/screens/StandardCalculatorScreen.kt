@@ -70,6 +70,7 @@ import com.example.ui.components.CalcSectionHistoryBar
 import com.example.ui.components.CalculationGuideSheet
 import com.example.ui.components.DisplayPanel
 import com.example.ui.components.CalcHistoryBarOptionsSheet
+import com.example.ui.components.CalcCurrencyHeaderOptionsSheet
 import com.example.ui.components.FuturisticCalcCurrencyBar
 import com.example.ui.components.ThemeSelectionBottomSheet
 import com.example.ui.viewmodel.CalculatorViewModel
@@ -83,6 +84,7 @@ fun StandardCalculatorScreen(
     var showThemeStudioSheet by remember { mutableStateOf(false) }
     var showGuideSheet by remember { mutableStateOf(false) }
     var showHistoryBarCustomizationSheet by remember { mutableStateOf(false) }
+    var showCurrencyHeaderCustomizationSheet by remember { mutableStateOf(false) }
     var selectedHistoryItemForAction by remember { mutableStateOf<CalculationEntity?>(null) }
 
     val calcHistoryGridlineStyle by viewModel.calcHistoryGridlineStyle.collectAsStateWithLifecycle()
@@ -119,6 +121,10 @@ fun StandardCalculatorScreen(
 
     val calcCurrencyBarEnabled by viewModel.calcCurrencyBarEnabled.collectAsStateWithLifecycle()
     val calcCurrencyDecimals by viewModel.calcCurrencyDecimals.collectAsStateWithLifecycle()
+    val calcCurrencyHeaderShowToggle by viewModel.calcCurrencyHeaderShowToggle.collectAsStateWithLifecycle()
+    val calcCurrencyToggleActive by viewModel.calcCurrencyToggleActive.collectAsStateWithLifecycle()
+    val calcCurrencyToggleEnabledAction by viewModel.calcCurrencyToggleEnabledAction.collectAsStateWithLifecycle()
+    val calcCurrencyToggleDisabledAction by viewModel.calcCurrencyToggleDisabledAction.collectAsStateWithLifecycle()
     val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
 
@@ -201,10 +207,16 @@ fun StandardCalculatorScreen(
                             toCurrency = toCurrency,
                             exchangeState = exchangeState,
                             decimals = calcCurrencyDecimals,
+                            showToggle = calcCurrencyHeaderShowToggle,
+                            isToggleActive = calcCurrencyToggleActive,
+                            toggleEnabledAction = calcCurrencyToggleEnabledAction,
+                            toggleDisabledAction = calcCurrencyToggleDisabledAction,
+                            onToggleActiveChanged = { viewModel.setCalcCurrencyToggleActive(it) },
                             onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
                             onSelectToCurrency = { viewModel.selectToCurrency(it) },
                             onSwapCurrencies = { viewModel.swapCurrencies() },
                             onInsertValueToCalc = { viewModel.onAppendInput(it) },
+                            onOpenCurrencySettings = { showCurrencyHeaderCustomizationSheet = true },
                             onOpenThemeStudio = { showThemeStudioSheet = true },
                             onOpenGuide = { showGuideSheet = true },
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -378,10 +390,16 @@ fun StandardCalculatorScreen(
                         toCurrency = toCurrency,
                         exchangeState = exchangeState,
                         decimals = calcCurrencyDecimals,
+                        showToggle = calcCurrencyHeaderShowToggle,
+                        isToggleActive = calcCurrencyToggleActive,
+                        toggleEnabledAction = calcCurrencyToggleEnabledAction,
+                        toggleDisabledAction = calcCurrencyToggleDisabledAction,
+                        onToggleActiveChanged = { viewModel.setCalcCurrencyToggleActive(it) },
                         onSelectFromCurrency = { viewModel.selectFromCurrency(it) },
                         onSelectToCurrency = { viewModel.selectToCurrency(it) },
                         onSwapCurrencies = { viewModel.swapCurrencies() },
                         onInsertValueToCalc = { viewModel.onAppendInput(it) },
+                        onOpenCurrencySettings = { showCurrencyHeaderCustomizationSheet = true },
                         onOpenThemeStudio = { showThemeStudioSheet = true },
                         onOpenGuide = { showGuideSheet = true },
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -905,8 +923,15 @@ fun StandardCalculatorScreen(
             itemSpacingDp = calcHistoryItemSpacingDp,
             maxItemsCount = calcHistoryMaxItemsCount,
             isAdaptive = calcHistoryIsAdaptive,
-            isBannerVisible = topHistoryBannerVisible,
+            showHistoryBanner = topHistoryBannerVisible,
             onDismiss = { showHistoryBarCustomizationSheet = false }
+        )
+    }
+
+    if (showCurrencyHeaderCustomizationSheet) {
+        CalcCurrencyHeaderOptionsSheet(
+            viewModel = viewModel,
+            onDismiss = { showCurrencyHeaderCustomizationSheet = false }
         )
     }
 

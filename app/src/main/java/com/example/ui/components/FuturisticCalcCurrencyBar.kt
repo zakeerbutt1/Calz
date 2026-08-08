@@ -9,12 +9,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +61,54 @@ import com.example.ui.screens.CurrencyPickerDialog
 import com.example.util.MathEvaluator
 
 @Composable
+fun CurrencyHeaderToggleSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val targetPx = remember(density) { with(density) { 20.dp.toPx() } }
+
+    val thumbOffsetPx by animateFloatAsState(
+        targetValue = if (checked) targetPx else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "toggle_thumb_offset_px"
+    )
+
+    Surface(
+        onClick = { onCheckedChange(!checked) },
+        shape = RoundedCornerShape(50),
+        color = if (checked) Color(0xFF00E676) else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+        border = BorderStroke(
+            0.8.dp,
+            if (checked) Color(0xFF00C853) else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+        ),
+        modifier = modifier
+            .width(44.dp)
+            .height(24.dp)
+            .testTag("currency_header_toggle_switch")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(2.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color.White,
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer {
+                        translationX = thumbOffsetPx
+                    }
+            ) {}
+        }
+    }
+}
+
+@Composable
 fun FuturisticCalcCurrencyBar(
     expression: String,
     previewResult: String,
@@ -66,10 +116,16 @@ fun FuturisticCalcCurrencyBar(
     toCurrency: CurrencyInfo,
     exchangeState: ExchangeRatesState,
     decimals: Int = 2,
+    showToggle: Boolean = true,
+    isToggleActive: Boolean = true,
+    toggleEnabledAction: String = "LIVE_CONVERT",
+    toggleDisabledAction: String = "HIDE_RATE_PILL",
+    onToggleActiveChanged: (Boolean) -> Unit = {},
     onSelectFromCurrency: (CurrencyInfo) -> Unit,
     onSelectToCurrency: (CurrencyInfo) -> Unit,
     onSwapCurrencies: () -> Unit,
     onInsertValueToCalc: (String) -> Unit,
+    onOpenCurrencySettings: () -> Unit,
     onOpenThemeStudio: () -> Unit,
     onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier
@@ -91,6 +147,10 @@ fun FuturisticCalcCurrencyBar(
         CurrencyRepository.convertCurrency(numericValue, fromCurrency.code, toCurrency.code, exchangeState.rates)
     }
 
+    val baseRateVal = remember(fromCurrency, toCurrency, exchangeState.rates) {
+        CurrencyRepository.convertCurrency(1.0, fromCurrency.code, toCurrency.code, exchangeState.rates)
+    }
+
     val formattedConverted = remember(convertedVal, decimals) {
         if (decimals == -1) {
             MathEvaluator.formatNumber(convertedVal)
@@ -99,6 +159,10 @@ fun FuturisticCalcCurrencyBar(
         } else {
             String.format(java.util.Locale.US, "%.${decimals}f", convertedVal)
         }
+    }
+
+    val formattedBaseRate = remember(baseRateVal, decimals) {
+        if (decimals == -1) MathEvaluator.formatNumber(baseRateVal) else String.format(java.util.Locale.US, "%.${decimals.coerceAtLeast(2)}f", baseRateVal)
     }
 
     // Glassmorphic futuristic bar container
@@ -124,15 +188,23 @@ fun FuturisticCalcCurrencyBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left: Live Currency Selector Pills
+            // Left: Quick Toggle Switch + Live Currency Selector Pills
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (showToggle) {
+                    CurrencyHeaderToggleSwitch(
+                        checked = isToggleActive,
+                        onCheckedChange = onToggleActiveChanged
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                }
+
                 // From Currency Chip
                 Surface(
                     onClick = { showFromPicker = true },
@@ -195,79 +267,143 @@ fun FuturisticCalcCurrencyBar(
                 }
             }
 
-            // Middle: Live Converted Rate Pill (Tap to insert into Calculator)
-            Surface(
-                onClick = { onInsertValueToCalc(formattedConverted) },
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f),
-                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .padding(horizontal = 6.dp)
-                    .testTag("currency_converted_result_pill")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            // Middle: Live Converted Rate Pill / Mode Status Pill
+            if (isToggleActive) {
+                // ACTIVE CONVERSION PILL
+                Surface(
+                    onClick = {
+                        if (toggleEnabledAction == "INSERT_TO_CALC") {
+                            onInsertValueToCalc(formattedConverted)
+                        } else if (toggleEnabledAction == "SWAP_CURRENCIES") {
+                            onSwapCurrencies()
+                        } else {
+                            onInsertValueToCalc(formattedConverted)
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f),
+                    border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = 4.dp)
+                        .testTag("currency_converted_result_pill")
                 ) {
-                    // Pulsing Live Dot
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF00E676))
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF00E676))
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
 
-                    AnimatedContent(
-                        targetState = "$formattedConverted ${toCurrency.code}",
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "converted_curr_anim"
-                    ) { text ->
+                        AnimatedContent(
+                            targetState = "$formattedConverted ${toCurrency.code}",
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            label = "converted_curr_anim"
+                        ) { text ->
+                            Text(
+                                text = text,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            } else {
+                // INACTIVE TOGGLE STATE (e.g. Pure Calc Mode / Static Pair)
+                if (toggleDisabledAction == "STATIC_PAIR") {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f),
+                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(horizontal = 4.dp)
+                    ) {
                         Text(
-                            text = text,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.primary,
+                            text = "1 = $formattedBaseRate",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                } else if (toggleDisabledAction == "PAUSE_CONVERSION") {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f),
+                        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(horizontal = 4.dp)
+                    ) {
+                        Text(
+                            text = "Paused",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
+                // HIDE_RATE_PILL: shows clean empty space so math mode is uninterrupted!
             }
 
-            // Right: Toolbar Actions (Theme Studio + Calculation Guide)
+            // Right: Settings Gear + Guide + Theme Studio
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 IconButton(
+                    onClick = onOpenCurrencySettings,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .testTag("currency_header_settings_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Currency Header Settings",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+
+                IconButton(
                     onClick = onOpenGuide,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .testTag("calc_guide_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.HelpOutline,
                         contentDescription = "Calculation Guide",
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
 
                 IconButton(
                     onClick = onOpenThemeStudio,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .testTag("quick_customize_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Palette,
                         contentDescription = "Expressive Theme Studio",
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }

@@ -188,6 +188,18 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _calcCurrencyDecimals = MutableStateFlow(prefs.getInt("calc_currency_decimals", 2))
     val calcCurrencyDecimals: StateFlow<Int> = _calcCurrencyDecimals.asStateFlow()
 
+    private val _calcCurrencyHeaderShowToggle = MutableStateFlow(prefs.getBoolean("calc_currency_header_show_toggle", true))
+    val calcCurrencyHeaderShowToggle: StateFlow<Boolean> = _calcCurrencyHeaderShowToggle.asStateFlow()
+
+    private val _calcCurrencyToggleActive = MutableStateFlow(prefs.getBoolean("calc_currency_toggle_active", true))
+    val calcCurrencyToggleActive: StateFlow<Boolean> = _calcCurrencyToggleActive.asStateFlow()
+
+    private val _calcCurrencyToggleEnabledAction = MutableStateFlow(prefs.getString("calc_currency_toggle_enabled_action", "LIVE_CONVERT") ?: "LIVE_CONVERT")
+    val calcCurrencyToggleEnabledAction: StateFlow<String> = _calcCurrencyToggleEnabledAction.asStateFlow()
+
+    private val _calcCurrencyToggleDisabledAction = MutableStateFlow(prefs.getString("calc_currency_toggle_disabled_action", "HIDE_RATE_PILL") ?: "HIDE_RATE_PILL")
+    val calcCurrencyToggleDisabledAction: StateFlow<String> = _calcCurrencyToggleDisabledAction.asStateFlow()
+
     // --- ADAPTIVE DISPLAY RESIZING ---
     private val _adaptiveDisplayResizing = MutableStateFlow(prefs.getBoolean("adaptive_display_resizing", true))
     val adaptiveDisplayResizing: StateFlow<Boolean> = _adaptiveDisplayResizing.asStateFlow()
@@ -1169,12 +1181,37 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putInt("calc_currency_decimals", decimals).apply()
     }
 
+    fun setCalcCurrencyHeaderShowToggle(show: Boolean) {
+        _calcCurrencyHeaderShowToggle.value = show
+        prefs.edit().putBoolean("calc_currency_header_show_toggle", show).apply()
+    }
+
+    fun setCalcCurrencyToggleActive(active: Boolean) {
+        _calcCurrencyToggleActive.value = active
+        prefs.edit().putBoolean("calc_currency_toggle_active", active).apply()
+    }
+
+    fun setCalcCurrencyToggleEnabledAction(action: String) {
+        _calcCurrencyToggleEnabledAction.value = action
+        prefs.edit().putString("calc_currency_toggle_enabled_action", action).apply()
+    }
+
+    fun setCalcCurrencyToggleDisabledAction(action: String) {
+        _calcCurrencyToggleDisabledAction.value = action
+        prefs.edit().putString("calc_currency_toggle_disabled_action", action).apply()
+    }
+
     fun setCalcHistoryExpanded(expanded: Boolean) {
         _calcHistoryExpanded.value = expanded
     }
 
     fun toggleCalcHistoryExpanded() {
         _calcHistoryExpanded.value = !_calcHistoryExpanded.value
+    }
+
+    fun setShowCalcHistoryBar(show: Boolean) {
+        _topHistoryBannerVisible.value = show
+        prefs.edit().putBoolean("top_history_banner", show).apply()
     }
 
     fun setLivePreviewAnimEnabled(enabled: Boolean) {

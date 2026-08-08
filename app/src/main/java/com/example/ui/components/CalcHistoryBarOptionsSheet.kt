@@ -8,13 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedFilterChip
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,14 +25,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.viewmodel.CalculatorViewModel
+
+import androidx.compose.material3.ExperimentalMaterial3Api
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,13 +44,11 @@ fun CalcHistoryBarOptionsSheet(
     itemSpacingDp: Int,
     maxItemsCount: Int,
     isAdaptive: Boolean,
-    isBannerVisible: Boolean,
+    showHistoryBanner: Boolean,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    val calcCurrencyBarEnabled by viewModel.calcCurrencyBarEnabled.collectAsStateWithLifecycle()
-    val calcCurrencyDecimals by viewModel.calcCurrencyDecimals.collectAsStateWithLifecycle()
     val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
 
@@ -62,18 +63,19 @@ fun CalcHistoryBarOptionsSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header
+            // Sheet Header Title
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Tune,
-                    contentDescription = "Calculator Bar Options",
+                    imageVector = Icons.Default.History,
+                    contentDescription = "History Bar Options",
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Calc Section Customization & Options",
+                    text = "Calc Section History Bar Customization",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -81,213 +83,192 @@ fun CalcHistoryBarOptionsSheet(
 
             HorizontalDivider()
 
-            // --- CURRENCY CONVERSION HEADER SECTION ---
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CurrencyExchange,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary
-                )
-                Text(
-                    text = "Live Currency Conversion Header",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
-
-            Row(
+            // CARD 1: Gridline Visibility & Style
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Enable Currency Bar", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Show real-time currency conversion rates in calc section", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(
-                    checked = calcCurrencyBarEnabled,
-                    onCheckedChange = { viewModel.setCalcCurrencyBarEnabled(it) },
-                    modifier = Modifier.testTag("calc_currency_bar_switch")
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
-            }
-
-            if (calcCurrencyBarEnabled) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Currency Conversion Decimals:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        listOf(-1 to "Auto", 0 to "0", 1 to "1", 2 to "2", 3 to "3", 4 to "4").forEach { (decimals, label) ->
-                            ElevatedFilterChip(
-                                selected = calcCurrencyDecimals == decimals,
-                                onClick = { viewModel.setCalcCurrencyDecimals(decimals) },
-                                label = { Text(label, fontSize = 12.sp) },
-                                modifier = Modifier.weight(1f).testTag("currency_decimals_$decimals")
-                            )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Gridline Visibility", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text("Show top divider line above recent calculation history items", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = calcHistoryShowGridlines,
+                            onCheckedChange = { viewModel.setCalcHistoryShowGridlines(it) },
+                            modifier = Modifier.testTag("calc_history_gridline_switch")
+                        )
+                    }
+
+                    if (calcHistoryShowGridlines) {
+                        HorizontalDivider()
+                        Text("Gridline Pattern Style:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                "DASHED" to "Dashed",
+                                "SOLID" to "Solid",
+                                "DOTTED" to "Dotted",
+                                "NONE" to "None"
+                            ).forEach { (styleKey, label) ->
+                                ElevatedFilterChip(
+                                    selected = gridlineStyle == styleKey,
+                                    onClick = { viewModel.setCalcHistoryGridlineStyle(styleKey) },
+                                    label = { Text(label, fontSize = 12.sp) },
+                                    modifier = Modifier.weight(1f).testTag("gridline_style_$styleKey")
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            HorizontalDivider()
-
-            // --- CALC HISTORY BAR SECTION ---
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.GridOn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Calc History Bar Customization",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            // Gridline Visibility & Style
-            Row(
+            // CARD 2: Auto-Scroll Customization (Top vs Bottom)
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Gridline Visibility", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Show divider gridline above recent history items", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(
-                    checked = calcHistoryShowGridlines,
-                    onCheckedChange = { viewModel.setCalcHistoryShowGridlines(it) },
-                    modifier = Modifier.testTag("calc_history_gridline_switch")
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
-            }
-
-            if (calcHistoryShowGridlines) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Gridline Style:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        listOf(
-                            "DASHED" to "Dashed",
-                            "SOLID" to "Solid",
-                            "DOTTED" to "Dotted",
-                            "NONE" to "None"
-                        ).forEach { (styleKey, label) ->
-                            ElevatedFilterChip(
-                                selected = gridlineStyle == styleKey,
-                                onClick = { viewModel.setCalcHistoryGridlineStyle(styleKey) },
-                                label = { Text(label, fontSize = 12.sp) },
-                                modifier = Modifier.weight(1f).testTag("gridline_style_$styleKey")
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Auto-Scroll Direction", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (calcHistoryAutoScrollTop) "Latest calculation auto scrolls to TOP" else "Latest calculation auto scrolls to BOTTOM",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
                             )
+                        }
+                        Switch(
+                            checked = calcHistoryAutoScrollTop,
+                            onCheckedChange = { viewModel.setCalcHistoryAutoScrollTop(it) },
+                            modifier = Modifier.testTag("auto_scroll_top_switch")
+                        )
+                    }
+                }
+            }
+
+            // CARD 3: Layout Spacing & Max Item Count
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Item Spacing (Gap):", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(2, 4, 6, 8, 10).forEach { dpVal ->
+                                ElevatedFilterChip(
+                                    selected = itemSpacingDp == dpVal,
+                                    onClick = { viewModel.setCalcHistoryItemSpacingDp(dpVal) },
+                                    label = { Text("${dpVal}dp", fontSize = 12.sp) },
+                                    modifier = Modifier.weight(1f).testTag("item_spacing_$dpVal")
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider()
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Max Items Displayed:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(1, 2, 3, 4, 5, 7, 10).forEach { count ->
+                                ElevatedFilterChip(
+                                    selected = maxItemsCount == count,
+                                    onClick = { viewModel.setCalcHistoryMaxItemsCount(count) },
+                                    label = { Text("$count", fontSize = 12.sp) },
+                                    modifier = Modifier.weight(1f).testTag("max_items_$count")
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // Auto-Scroll Direction
-            Row(
+            // CARD 4: Adaptive Height & Quick Banner
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Auto-Scroll Direction", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (calcHistoryAutoScrollTop) "Scroll newest calculation to top" else "Scroll newest calculation to bottom",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = calcHistoryAutoScrollTop,
-                    onCheckedChange = { viewModel.setCalcHistoryAutoScrollTop(it) },
-                    modifier = Modifier.testTag("auto_scroll_top_switch")
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
                 )
-            }
-
-            // Item Spacing
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Item Spacing:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    listOf(2, 4, 6, 8, 12, 16).forEach { spacing ->
-                        ElevatedFilterChip(
-                            selected = itemSpacingDp == spacing,
-                            onClick = { viewModel.setCalcHistoryItemSpacingDp(spacing) },
-                            label = { Text("${spacing}dp", fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f).testTag("spacing_${spacing}dp")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Adaptive Bar Resizing", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text("Auto-adjust bar height based on available screen space", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = isAdaptive,
+                            onCheckedChange = { viewModel.setCalcHistoryIsAdaptive(it) },
+                            modifier = Modifier.testTag("calc_history_adaptive_switch")
+                        )
+                    }
+
+                    HorizontalDivider()
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Show History Banner", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text("Display quick top history bar above calculator display", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = showHistoryBanner,
+                            onCheckedChange = { viewModel.setShowCalcHistoryBar(it) },
+                            modifier = Modifier.testTag("show_calc_history_bar_switch")
                         )
                     }
                 }
             }
 
-            // Max Items Count
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Display Item Count:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(1, 2, 3, 4, 5, 7, 10).forEach { count ->
-                        ElevatedFilterChip(
-                            selected = maxItemsCount == count,
-                            onClick = { viewModel.setCalcHistoryMaxItemsCount(count) },
-                            label = { Text("$count", fontSize = 12.sp) },
-                            modifier = Modifier.weight(1f).testTag("max_items_$count")
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider()
-
-            // Adaptive Bar & Banner Visibility Toggles
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Adaptive Bar Resizing", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Auto-adjust bar height based on screen space", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(
-                    checked = isAdaptive,
-                    onCheckedChange = { viewModel.setCalcHistoryIsAdaptive(it) },
-                    modifier = Modifier.testTag("adaptive_history_switch")
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Show History Banner", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Display quick top history bar above calculator display", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(
-                    checked = isBannerVisible,
-                    onCheckedChange = { viewModel.setTopHistoryBannerVisible(it) },
-                    modifier = Modifier.testTag("top_history_banner_switch")
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
