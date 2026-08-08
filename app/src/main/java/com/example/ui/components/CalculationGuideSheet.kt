@@ -16,12 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Card
@@ -29,10 +27,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -61,7 +59,7 @@ fun CalculationGuideSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTabIdx by remember { mutableIntStateOf(0) }
 
-    val categories = listOf("Percentages", "Scientific", "Memory", "Converters", "Matrix")
+    val categories = listOf("Unit Methods (km→cm)", "Percentages & Tips", "Scientific & Tricks", "Memory Keys", "Converters", "Matrix")
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -73,50 +71,45 @@ fun CalculationGuideSheet(
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
         ) {
-            // Header Row
+            // Header Row (without redundant close icon button)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                            .padding(8.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.HelpOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            "Calculation Guide",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "Syntax, percentage rules & mode explanations",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.HelpOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        "Calculation Guide & Tricks",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Unit methods, shortcuts, syntax & memory keys",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
             // Tab selection row
-            PrimaryTabRow(
+            ScrollableTabRow(
                 selectedTabIndex = selectedTabIdx,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                edgePadding = 16.dp
             ) {
                 categories.forEachIndexed { idx, title ->
                     Tab(
@@ -138,11 +131,12 @@ fun CalculationGuideSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 when (selectedTabIdx) {
-                    0 -> PercentageGuideContent(onTryExample, onDismiss)
-                    1 -> ScientificGuideContent(onTryExample, onDismiss)
-                    2 -> MemoryGuideContent()
-                    3 -> ConvertersGuideContent()
-                    4 -> MatrixGuideContent()
+                    0 -> KmToCmUnitMethodsGuideContent(onTryExample, onDismiss)
+                    1 -> PercentageAndTipsGuideContent(onTryExample, onDismiss)
+                    2 -> ScientificAndTricksGuideContent(onTryExample, onDismiss)
+                    3 -> MemoryGuideContent(onTryExample, onDismiss)
+                    4 -> ConvertersGuideContent(onTryExample, onDismiss)
+                    5 -> MatrixGuideContent(onTryExample, onDismiss)
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -152,24 +146,63 @@ fun CalculationGuideSheet(
 }
 
 @Composable
-private fun PercentageGuideContent(
+private fun KmToCmUnitMethodsGuideContent(
     onTryExample: ((String) -> Unit)?,
     onDismiss: () -> Unit
 ) {
-    GuideSectionHeader("Percentage Operations (%)", Icons.Default.Percent)
+    GuideSectionHeader("Kilometer to Centimeter (km → cm) Methods", Icons.Default.Straighten)
 
     Text(
-        "Percentages automatically adapt based on the preceding arithmetic operator:",
+        "3 distinct mathematical methods to accurately convert Kilometers to Centimeters:",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
+    val methods = listOf(
+        Triple(
+            "5.2 × 100000",
+            "520000 cm",
+            "1. Direct Multiplication Method:\nSince 1 km = 100,000 cm, multiply the kilometer value directly by 10^5 (100,000).\nFormula: 5.2 km × 100,000 = 520,000 cm."
+        ),
+        Triple(
+            "(5.2 × 1000) × 100",
+            "520000 cm",
+            "2. Step-by-Step Metric Scale Method:\nConvert km → meters (× 1,000), then meters → centimeters (× 100).\nDimensional Analysis: 5.2 km × (1000 m/1 km) × (100 cm/1 m) = 520,000 cm."
+        ),
+        Triple(
+            "5.2 × 10^5",
+            "520000 cm",
+            "3. Scientific Notation Method:\nExpress the conversion factor as powers of 10.\nNotation: 5.2 × 10^0 km = 5.2 × 10^5 cm."
+        )
+    )
+
+    methods.forEach { (expr, res, desc) ->
+        ExampleCard(
+            expression = expr,
+            result = res,
+            description = desc,
+            onTryExample = {
+                onTryExample?.invoke(expr)
+                onDismiss()
+            }
+        )
+    }
+}
+
+@Composable
+private fun PercentageAndTipsGuideContent(
+    onTryExample: ((String) -> Unit)?,
+    onDismiss: () -> Unit
+) {
+    GuideSectionHeader("Percentage Operations & Quick Tips", Icons.Default.Percent)
+
     val examples = listOf(
-        Triple("100 × 10%", "10", "Multiplication calculates the percentage value (10% of 100)"),
-        Triple("100 + 10%", "110", "Addition adds the percentage markup (100 + 10)"),
-        Triple("100 − 10%", "90", "Subtraction applies the percentage discount (100 - 10)"),
-        Triple("100 ÷ 10%", "1000", "Division finds base value where 10% equals 100"),
-        Triple("50%", "0.5", "Standalone converts percentage to decimal fraction")
+        Triple("100 + 15%", "115", "Fast Percentage Markup (100 + 15% vs 100 × 1.15)"),
+        Triple("100 − 20%", "80", "Fast Discount Application (100 − 20% vs 100 × 0.80)"),
+        Triple("85 × 15%", "12.75", "Quick Tip Splitting Rule (15% tip on $85 bill)"),
+        Triple("85 × 20%", "17", "Quick Tip Splitting Rule (20% tip on $85 bill)"),
+        Triple("100 ÷ 10%", "1000", "Base Value Finder (Finds original amount where 10% = 100)"),
+        Triple("50%", "0.5", "Standalone Decimal Conversion")
     )
 
     examples.forEach { (expr, res, desc) ->
@@ -186,18 +219,19 @@ private fun PercentageGuideContent(
 }
 
 @Composable
-private fun ScientificGuideContent(
+private fun ScientificAndTricksGuideContent(
     onTryExample: ((String) -> Unit)?,
     onDismiss: () -> Unit
 ) {
-    GuideSectionHeader("Scientific & Advanced Functions", Icons.Default.Functions)
+    GuideSectionHeader("Scientific Shortcuts & Functions", Icons.Default.Functions)
 
     val examples = listOf(
-        Triple("sin(30)", "0.5", "Trigonometric Sine (Toggle DEG/RAD in top bar)"),
-        Triple("asin(0.5)", "30", "Inverse Sine (Press 'INV' to reveal inverse trig)"),
-        Triple("√16", "4", "Square root function sqrt(x)"),
-        Triple("2^8", "256", "Exponentiation / Power calculation"),
-        Triple("5!", "120", "Factorial function n! = 1 × 2 × ... × n"),
+        Triple("sin(30)", "0.5", "Trigonometric Sine (Toggle DEG mode)"),
+        Triple("asin(0.5)", "30", "Inverse Sine (Press INV key for inverse functions)"),
+        Triple("√16", "4", "Square Root function sqrt(x)"),
+        Triple("2^8", "256", "Exponentiation / Power shortcut y^x"),
+        Triple("17 % 5", "2", "Modulo Arithmetic (Remainder of 17 ÷ 5)"),
+        Triple("5!", "120", "Factorial function n!"),
         Triple("log(100)", "2", "Base-10 Logarithm"),
         Triple("ln(e)", "1", "Natural Logarithm (base e)")
     )
@@ -216,46 +250,78 @@ private fun ScientificGuideContent(
 }
 
 @Composable
-private fun MemoryGuideContent() {
-    GuideSectionHeader("Memory Storage Keys", Icons.Default.Calculate)
+private fun MemoryGuideContent(
+    onTryExample: ((String) -> Unit)?,
+    onDismiss: () -> Unit
+) {
+    GuideSectionHeader("Step-by-Step Memory Key Guide", Icons.Default.Calculate)
 
     val keys = listOf(
-        Pair("M+", "Add current expression evaluation to memory value."),
-        Pair("M-", "Subtract current evaluation from memory value."),
-        Pair("MR", "Recall stored memory value into expression input."),
-        Pair("MC", "Clear memory back to zero.")
+        Triple("M+", "Add Result", "Adds evaluated current expression to stored memory.\nExample: Type 150 × 2, tap M+"),
+        Triple("M-", "Subtract Result", "Subtracts evaluated expression from memory.\nExample: Type 50, tap M-"),
+        Triple("MR", "Memory Recall", "Recalls stored memory value into input field.\nExample: Tap MR to retrieve value"),
+        Triple("MC", "Memory Clear", "Clears stored memory back to 0.")
     )
 
-    keys.forEach { (key, desc) ->
-        Surface(
+    keys.forEach { (key, title, desc) ->
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        key,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            key,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(desc, style = MaterialTheme.typography.bodyMedium)
+                if (key == "M+" || key == "MR") {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clickable {
+                                onTryExample?.invoke(if (key == "M+") "150 × 2" else "MR")
+                                onDismiss()
+                            }
+                    ) {
+                        Text(
+                            "Try It",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ConvertersGuideContent() {
+private fun ConvertersGuideContent(
+    onTryExample: ((String) -> Unit)?,
+    onDismiss: () -> Unit
+) {
     GuideSectionHeader("Currency & Unit Converters", Icons.Default.CurrencyExchange)
 
     Card(
@@ -271,7 +337,7 @@ private fun ConvertersGuideContent() {
             }
             Text("• Converts over 150 global currencies in real-time.", style = MaterialTheme.typography.bodyMedium)
             Text("• Shows official country flags for easy identification.", style = MaterialTheme.typography.bodyMedium)
-            Text("• Automatically saves conversion results into your History Stream.", style = MaterialTheme.typography.bodyMedium)
+            Text("• Saves conversion results directly into History Stream.", style = MaterialTheme.typography.bodyMedium)
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
@@ -280,14 +346,16 @@ private fun ConvertersGuideContent() {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Unit Converter", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }
-            Text("• Includes Length, Area, Volume, Weight, Temperature, Speed, Time, Pressure, Energy & Digital Storage.", style = MaterialTheme.typography.bodyMedium)
-            Text("• One-tap Unit Swap button to instantly reverse directions.", style = MaterialTheme.typography.bodyMedium)
+            Text("• Includes Length, Area, Volume, Weight, Temperature, Speed, Time, Pressure & Energy.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
 @Composable
-private fun MatrixGuideContent() {
+private fun MatrixGuideContent(
+    onTryExample: ((String) -> Unit)?,
+    onDismiss: () -> Unit
+) {
     GuideSectionHeader("Matrix Calculator", Icons.Default.GridOn)
 
     Card(
@@ -302,11 +370,8 @@ private fun MatrixGuideContent() {
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
             Text("Supported Operations", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Text("• A + B and A − B (Matrix Addition / Subtraction)", style = MaterialTheme.typography.bodyMedium)
-            Text("• A × B (Matrix Dot Product)", style = MaterialTheme.typography.bodyMedium)
-            Text("• k × A (Scalar Multiplication)", style = MaterialTheme.typography.bodyMedium)
-            Text("• Det(A) (Determinant) & Inv(A) (Inverse Matrix)", style = MaterialTheme.typography.bodyMedium)
-            Text("• Transpose(A), Trace(A) & Rank(A)", style = MaterialTheme.typography.bodyMedium)
+            Text("• A + B, A − B, A × B (Dot Product), k × A", style = MaterialTheme.typography.bodyMedium)
+            Text("• Det(A) (Determinant), Inv(A) (Inverse), Transpose & Rank", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -107,6 +107,7 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
     var showGuideSheet by remember { mutableStateOf(false) }
     val incognitoMode by viewModel.incognitoMode.collectAsStateWithLifecycle()
     val appPin by viewModel.appPin.collectAsStateWithLifecycle()
+    val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsStateWithLifecycle()
     val decimalPrecision by viewModel.decimalPrecision.collectAsStateWithLifecycle()
     val topHistoryBannerVisible by viewModel.topHistoryBannerVisible.collectAsStateWithLifecycle()
     val hapticFeedbackEnabled by viewModel.hapticFeedbackEnabled.collectAsStateWithLifecycle()
@@ -1020,6 +1021,28 @@ fun SettingsScreen(viewModel: CalculatorViewModel) {
                                     Text("Remove PIN")
                                 }
                             }
+                        }
+
+                        HorizontalDivider()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Biometric Authentication", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Unlock using Fingerprint or Face ID when PIN lock is active.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = biometricLockEnabled,
+                                onCheckedChange = { viewModel.toggleBiometricLock(it) },
+                                modifier = Modifier.testTag("biometric_lock_switch")
+                            )
                         }
 
                         HorizontalDivider()

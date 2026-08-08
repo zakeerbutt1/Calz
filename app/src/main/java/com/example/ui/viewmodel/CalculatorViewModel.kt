@@ -44,6 +44,9 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _appPin = MutableStateFlow(prefs.getString("app_pin", "") ?: "")
     val appPin: StateFlow<String> = _appPin.asStateFlow()
 
+    private val _biometricLockEnabled = MutableStateFlow(prefs.getBoolean("biometric_lock_enabled", false))
+    val biometricLockEnabled: StateFlow<Boolean> = _biometricLockEnabled.asStateFlow()
+
     private val _isAppLocked = MutableStateFlow(_appPin.value.isNotEmpty())
     val isAppLocked: StateFlow<Boolean> = _isAppLocked.asStateFlow()
 
@@ -710,6 +713,15 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun toggleIncognitoMode(enabled: Boolean) {
         _incognitoMode.value = enabled
         prefs.edit().putBoolean("incognito_mode", enabled).apply()
+    }
+
+    fun toggleBiometricLock(enabled: Boolean) {
+        _biometricLockEnabled.value = enabled
+        prefs.edit().putBoolean("biometric_lock_enabled", enabled).apply()
+    }
+
+    fun unlockAppDirectly() {
+        _isAppLocked.value = false
     }
 
     fun setAppPin(pin: String) {

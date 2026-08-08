@@ -92,7 +92,19 @@ import com.example.ui.components.ThemeSelectionBottomSheet
 import android.view.WindowManager
 import androidx.compose.runtime.LaunchedEffect
 
-class MainActivity : ComponentActivity() {
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.biometric.BiometricPrompt
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+
+class MainActivity : FragmentActivity() {
     private var calculatorViewModel: CalculatorViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,16 +140,43 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        // Reset PIN verification state on app pause
-        calculatorViewModel?.lockApp()
+    fun triggerBiometricAuthentication(onSuccess: () -> Unit) {
+        val executor = ContextCompat.getMainExecutor(this)
+        val biometricPrompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    onSuccess()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    Toast.makeText(this@MainActivity, "Biometric error: $errString", Toast.LENGTH_SHORT).show()
+                }
+
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                    Toast.makeText(this@MainActivity, "Biometric auth failed", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock Calculator")
+            .setSubtitle("Authenticate using fingerprint or face ID")
+            .setNegativeButtonText("Use PIN Passcode")
+            .build()
+
+        biometricPrompt.authenticate(promptInfo)
     }
 
     override fun onStop() {
         super.onStop()
-        // Reset PIN verification state on app stop
-        calculatorViewModel?.lockApp()
+        if (!isChangingConfigurations) {
+            calculatorViewModel?.lockApp()
+        }
     }
 }
 
@@ -170,9 +209,23 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
     var pinErrorText by remember { mutableStateOf<String?>(null) }
 
     // Collect Top-Level Layout States
+    val context = LocalContext.current
+    val activity = context as? MainActivity
     val isAppLocked by viewModel.isAppLocked.collectAsStateWithLifecycle()
+    val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsStateWithLifecycle()
     val tabOrder by viewModel.tabOrder.collectAsStateWithLifecycle()
     val incognitoMode by viewModel.incognitoMode.collectAsStateWithLifecycle()
+    val expression by viewModel.expression.collectAsStateWithLifecycle()
+
+    var lastBackPressTime by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(isAppLocked, biometricLockEnabled) {
+        if (isAppLocked && biometricLockEnabled && activity != null) {
+            activity.triggerBiometricAuthentication {
+                viewModel.unlockAppDirectly()
+            }
+        }
+    }
 
     val currencyAmount by viewModel.currencyAmount.collectAsStateWithLifecycle()
     val fromCurrency by viewModel.fromCurrency.collectAsStateWithLifecycle()
@@ -221,6 +274,24 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
     }
 
     val currentScreen = currentNavItems.getOrNull(selectedTab) ?: NavItem.Calculator
+
+    // System Back Button Navigation Handling
+    BackHandler {
+        if (selectedTab != 0) {
+            val calcIdx = currentNavItems.indexOf(NavItem.Calculator)
+            selectedTab = if (calcIdx >= 0) calcIdx else 0
+        } else if (expression.isNotEmpty() && expression != "0") {
+            viewModel.onClearAll()
+        } else {
+            val currentTime = System.currentTimeMillis()
+            if (currentTime - lastBackPressTime < 2000) {
+                activity?.finish()
+            } else {
+                lastBackPressTime = currentTime
+                Toast.makeText(context, "Press back again to exit", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     // App Lock PIN Overlay Screen
     if (isAppLocked) {
@@ -281,6 +352,25 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
                     modifier = Modifier.fillMaxWidth(0.8f)
                 ) {
                     Text("Unlock App", fontWeight = FontWeight.Bold)
+                }
+
+                if (activity != null) {
+                    OutlinedButton(
+                        onClick = {
+                            activity.triggerBiometricAuthentication {
+                                viewModel.unlockAppDirectly()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(0.8f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Fingerprint,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Use Fingerprint / Face Unlock", fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }

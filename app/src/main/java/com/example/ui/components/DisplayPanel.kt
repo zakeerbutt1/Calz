@@ -107,14 +107,16 @@ fun DisplayPanel(
     modifier: Modifier = Modifier
 ) {
     val activeTheme = CalculatorTheme.current
-    val scrollState = rememberScrollState()
-    val clipboardManager = LocalClipboardManager.current
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-
     val currentTfv = textFieldValue ?: remember(expression) {
         TextFieldValue(text = expression, selection = TextRange(expression.length))
     }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(currentTfv.text) {
+        scrollState.animateScrollTo(scrollState.maxValue)
+    }
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
     val mainTextSize = if (customMainFontSizeSp > 0) {
         customMainFontSizeSp.sp
