@@ -515,65 +515,18 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
         },
         bottomBar = {
             if (showBottomBar) {
-                if (pillNavStyle || navBarStyle != "M3_STANDARD") {
-                    LiquidGlassBottomBar(
-                        items = currentNavItems.map { NavigationTabItem(title = it.title, icon = it.icon, tag = it.tag) },
-                        selectedIndex = selectedTab.coerceIn(0, currentNavItems.size - 1),
-                        onTabSelected = { selectedTab = it },
-                        iconOnly = iconOnlyNav,
-                        indicatorSize = navIndicatorSize,
-                        indicatorScale = navIndicatorScale,
-                        navBarStyle = navBarStyle,
-                        blurOpacity = navBarBlurOpacity,
-                        animSpeed = navAnimationSpeed
-                    )
-                } else {
-                    NavigationBar(
-                        containerColor = Color.Transparent,
-                        tonalElevation = 0.dp
-                    ) {
-                        currentNavItems.forEachIndexed { index, item ->
-                            val isSelected = selectedTab == index
-                            NavigationBarItem(
-                                selected = isSelected,
-                                onClick = { selectedTab = index },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = Color.Transparent
-                                ),
-                                icon = {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(indicatorWidth)
-                                            .height(indicatorHeight)
-                                            .background(
-                                                color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                                                shape = indicatorShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = item.icon,
-                                            contentDescription = item.title,
-                                            tint = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                },
-                                label = if (!iconOnlyNav) {
-                                    {
-                                        Text(
-                                            text = item.title,
-                                            fontSize = 9.5.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                } else null,
-                                alwaysShowLabel = !iconOnlyNav,
-                                modifier = Modifier.testTag(item.tag)
-                            )
-                        }
-                    }
-                }
+                val effectiveStyle = if (pillNavStyle && navBarStyle != "PILL" && navBarStyle != "LIQUID_GLASS" && navBarStyle != "MINIMAL_BUBBLE" && navBarStyle != "M3DOCK" && navBarStyle != "M3_EXPRESSIVE_DOCK") "PILL" else navBarStyle
+                LiquidGlassBottomBar(
+                    items = currentNavItems.map { NavigationTabItem(title = it.title, icon = it.icon, tag = it.tag) },
+                    selectedIndex = selectedTab.coerceIn(0, currentNavItems.size - 1),
+                    onTabSelected = { selectedTab = it },
+                    iconOnly = iconOnlyNav,
+                    indicatorSize = navIndicatorSize,
+                    indicatorScale = navIndicatorScale,
+                    navBarStyle = effectiveStyle,
+                    blurOpacity = navBarBlurOpacity,
+                    animSpeed = navAnimationSpeed
+                )
             }
         }
     ) { innerPadding ->

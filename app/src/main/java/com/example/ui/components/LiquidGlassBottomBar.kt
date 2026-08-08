@@ -1,12 +1,15 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,11 +33,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -72,7 +74,8 @@ fun LiquidGlassBottomBar(
 
     val barHeight = when {
         iconOnly -> 58.dp
-        navBarStyle == "MINIMAL_BUBBLE" -> 64.dp
+        navBarStyle == "MINIMAL_BUBBLE" -> 62.dp
+        navBarStyle == "PILL" -> 64.dp
         else -> 70.dp
     }
 
@@ -80,17 +83,26 @@ fun LiquidGlassBottomBar(
 
     val outerShape = when {
         isBarInvisible -> RoundedCornerShape(32.dp)
-        navBarStyle == "MINIMAL_BUBBLE" -> CircleShape
+        navBarStyle == "MINIMAL_BUBBLE" || navBarStyle == "PILL" -> CircleShape
         navBarStyle == "M3_EXPRESSIVE_DOCK" || navBarStyle == "M3DOCK" -> RoundedCornerShape(28.dp)
-        navBarStyle == "M3_STANDARD" -> RoundedCornerShape(16.dp)
+        navBarStyle == "M3_STANDARD" -> RoundedCornerShape(18.dp)
         else -> RoundedCornerShape(32.dp) // LIQUID_GLASS
     }
 
-    val springSpec = when (animSpeed) {
-        "SMOOTH_GLIDE", "SMOOTH" -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy)
-        "FAST" -> spring<Float>(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioNoBouncy)
-        "SNAPPY" -> spring<Float>(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioLowBouncy)
-        else -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioMediumBouncy) // BOUNCY
+    val springSpec = remember(animSpeed) {
+        when (animSpeed.uppercase()) {
+            "SMOOTH_GLIDE", "SMOOTH" -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy)
+            "FAST" -> spring<Float>(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioNoBouncy)
+            "SNAPPY" -> spring<Float>(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioLowBouncy)
+            else -> spring<Float>(stiffness = Spring.StiffnessLow, dampingRatio = 0.52f) // BOUNCY
+        }
+    }
+
+    val colorSpringSpec = remember(animSpeed) {
+        when (animSpeed.uppercase()) {
+            "FAST", "SNAPPY" -> spring<Color>(stiffness = Spring.StiffnessMedium)
+            else -> spring<Color>(stiffness = Spring.StiffnessLow)
+        }
     }
 
     val containerAlpha = blurOpacity.coerceIn(0.0f, 1.0f)
@@ -98,7 +110,15 @@ fun LiquidGlassBottomBar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = if (navBarStyle == "MINIMAL_BUBBLE") 20.dp else 12.dp, vertical = 6.dp)
+            .padding(
+                horizontal = when (navBarStyle) {
+                    "MINIMAL_BUBBLE" -> 24.dp
+                    "PILL" -> 20.dp
+                    "M3_STANDARD" -> 8.dp
+                    else -> 12.dp
+                },
+                vertical = 6.dp
+            )
             .height(barHeight)
             .clip(outerShape),
         shape = outerShape,
@@ -124,22 +144,31 @@ fun LiquidGlassBottomBar(
             val itemCount = items.size
             val tabWidth = totalWidth / itemCount
 
-            // Indicator dimensions calculation
-            val rawIndicatorWidth = when (indicatorSize) {
-                "COMPACT" -> (tabWidth * 0.52f * indicatorScale)
-                "WIDE" -> (tabWidth * 0.92f * indicatorScale)
+            // Indicator dimensions calculation matching user preferences
+            val normalizedIndicatorSize = indicatorSize.uppercase()
+            val rawIndicatorWidth = when (normalizedIndicatorSize) {
+                "COMPACT", "SMALL" -> (tabWidth * 0.52f * indicatorScale)
+                "WIDE", "LARGE" -> (tabWidth * 0.90f * indicatorScale)
                 "CIRCLE" -> 44.dp * indicatorScale
-                else -> (tabWidth * 0.76f * indicatorScale)
+                else -> (tabWidth * 0.74f * indicatorScale) // STANDARD
             }
             val indicatorWidth = rawIndicatorWidth.coerceAtMost(tabWidth - 4.dp)
-            val indicatorHeight = if (iconOnly) 42.dp else (if (indicatorSize == "CIRCLE") 44.dp else 52.dp)
-            val indicatorCorner = if (indicatorSize == "CIRCLE") CircleShape else RoundedCornerShape(22.dp)
+            val indicatorHeight = if (iconOnly) {
+                42.dp * indicatorScale.coerceAtMost(1.1f)
+            } else if (normalizedIndicatorSize == "CIRCLE") {
+                44.dp * indicatorScale
+            } else {
+                50.dp * indicatorScale.coerceAtMost(1.1f)
+            }
+
+            val indicatorCorner = if (normalizedIndicatorSize == "CIRCLE" || navBarStyle == "PILL") CircleShape else RoundedCornerShape(22.dp)
 
             val indicatorWidthPx = with(density) { indicatorWidth.toPx() }
             val tabWidthPx = with(density) { tabWidth.toPx() }
 
-            // Target X position in Px for smooth GPU translationX
-            val targetOffsetPx = (tabWidthPx * selectedIndex) + ((tabWidthPx - indicatorWidthPx) / 2f)
+            // Target X position in Px for GPU translationX
+            val validIndex = selectedIndex.coerceIn(0, itemCount - 1)
+            val targetOffsetPx = (tabWidthPx * validIndex) + ((tabWidthPx - indicatorWidthPx) / 2f)
 
             val animatedOffsetPx by animateFloatAsState(
                 targetValue = targetOffsetPx,
@@ -147,7 +176,7 @@ fun LiquidGlassBottomBar(
                 label = "nav_indicator_offset_px"
             )
 
-            // GPU-Accelerated Hardware Layer Sliding Indicator (Zero Recomposition Lag)
+            // GPU-Accelerated Hardware Layer Sliding Selected Indicator (RPhone style primaryContainer background)
             Box(
                 modifier = Modifier
                     .width(indicatorWidth)
@@ -160,8 +189,8 @@ fun LiquidGlassBottomBar(
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f)
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f),
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f)
                             )
                         )
                     )
@@ -177,14 +206,38 @@ fun LiquidGlassBottomBar(
                 items.forEachIndexed { index, item ->
                     val isSelected = selectedIndex == index
                     val interactionSource = remember { MutableInteractionSource() }
+                    val isPressed by interactionSource.collectIsPressedAsState()
 
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.18f else 1.0f,
-                        animationSpec = spring(
-                            stiffness = Spring.StiffnessMedium,
-                            dampingRatio = Spring.DampingRatioMediumBouncy
-                        ),
-                        label = "tab_icon_scale"
+                    // RPhone-style Press scale (~0.85f / ~0.82f) and spring return on release
+                    val targetScale = when {
+                        isPressed -> if (navBarStyle == "PILL" || navBarStyle == "MINIMAL_BUBBLE") 0.82f else 0.85f
+                        isSelected -> 1.12f
+                        else -> 1.0f
+                    }
+
+                    val itemScale by animateFloatAsState(
+                        targetValue = targetScale,
+                        animationSpec = springSpec,
+                        label = "tab_item_scale"
+                    )
+
+                    // RPhone-style smooth color transitions
+                    val animatedIconColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = colorSpringSpec,
+                        label = "tab_icon_color"
+                    )
+
+                    val animatedTextColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = colorSpringSpec,
+                        label = "tab_text_color"
+                    )
+
+                    val labelAlpha by animateFloatAsState(
+                        targetValue = if (iconOnly) 0f else 1f,
+                        animationSpec = tween(durationMillis = 180),
+                        label = "label_alpha"
                     )
 
                     Box(
@@ -204,13 +257,17 @@ fun LiquidGlassBottomBar(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = itemScale
+                                scaleY = itemScale
+                            }
                         ) {
                             Icon(
                                 imageVector = item.icon,
                                 contentDescription = item.title,
-                                modifier = Modifier.scale(iconScale),
-                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = animatedIconColor,
+                                modifier = Modifier.size(24.dp)
                             )
 
                             if (!iconOnly && navBarStyle != "MINIMAL_BUBBLE") {
@@ -221,7 +278,8 @@ fun LiquidGlassBottomBar(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = animatedTextColor,
+                                    modifier = Modifier.alpha(labelAlpha)
                                 )
                             } else if (isSelected && navBarStyle == "MINIMAL_BUBBLE") {
                                 Spacer(modifier = Modifier.height(3.dp))
@@ -229,7 +287,7 @@ fun LiquidGlassBottomBar(
                                     modifier = Modifier
                                         .size(4.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
+                                        .background(animatedIconColor)
                                 )
                             }
                         }
