@@ -246,12 +246,14 @@ fun CalcSectionHistoryBar(
                 val maxHeightDp = if (isExpanded) 220.dp else if (compactView) 85.dp else (maxItemsCount * 38 + 12).dp.coerceIn(70.dp, 180.dp)
                 val listState = rememberLazyListState()
 
-                LaunchedEffect(historyList.firstOrNull()?.id, historyList.size, autoScrollTop) {
+                LaunchedEffect(historyList.firstOrNull()?.id, historyList.size, displayedList.size, autoScrollTop) {
                     if (historyList.isNotEmpty() && displayedList.isNotEmpty()) {
+                        kotlinx.coroutines.delay(30)
                         if (autoScrollTop) {
                             listState.animateScrollToItem(0)
                         } else {
-                            listState.animateScrollToItem(displayedList.lastIndex)
+                            val targetIndex = (displayedList.size - 1).coerceAtLeast(0)
+                            listState.animateScrollToItem(targetIndex)
                         }
                     }
                 }

@@ -90,13 +90,13 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // --- GRANULAR DISPLAY & KEYPAD LAYOUT CUSTOMIZATION ---
-    private val _displayHeightDp = MutableStateFlow(prefs.getInt("display_height_dp", 80))
+    private val _displayHeightDp = MutableStateFlow(prefs.getInt("display_height_dp", 180))
     val displayHeightDp: StateFlow<Int> = _displayHeightDp.asStateFlow()
 
-    private val _displayWidthPaddingDp = MutableStateFlow(prefs.getInt("display_width_padding_dp", 12))
+    private val _displayWidthPaddingDp = MutableStateFlow(prefs.getInt("display_width_padding_dp", 4))
     val displayWidthPaddingDp: StateFlow<Int> = _displayWidthPaddingDp.asStateFlow()
 
-    private val _displayCornerRadiusDp = MutableStateFlow(prefs.getInt("display_corner_radius_dp", 50))
+    private val _displayCornerRadiusDp = MutableStateFlow(prefs.getInt("display_corner_radius_dp", 32))
     val displayCornerRadiusDp: StateFlow<Int> = _displayCornerRadiusDp.asStateFlow()
 
     private val _displayMainFontSizeSp = MutableStateFlow(prefs.getInt("display_main_font_size_sp", 34))
@@ -160,7 +160,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     val historyDeletionLocked: StateFlow<Boolean> = _historyDeletionLocked.asStateFlow()
 
     // --- CALC SECTION HISTORY BAR CUSTOMIZATION ---
-    private val _calcHistoryGridlineStyle = MutableStateFlow(prefs.getString("calc_history_gridline_style", "DASHED") ?: "DASHED")
+    private val _calcHistoryGridlineStyle = MutableStateFlow(prefs.getString("calc_history_gridline_style", "DOTTED") ?: "DOTTED")
     val calcHistoryGridlineStyle: StateFlow<String> = _calcHistoryGridlineStyle.asStateFlow()
 
     private val _calcHistoryShowGridlines = MutableStateFlow(prefs.getBoolean("calc_history_show_gridlines", true))
@@ -178,7 +178,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _calcHistoryAutoScrollTop = MutableStateFlow(prefs.getBoolean("calc_history_auto_scroll_top", true))
     val calcHistoryAutoScrollTop: StateFlow<Boolean> = _calcHistoryAutoScrollTop.asStateFlow()
 
-    private val _calcHistoryItemSpacingDp = MutableStateFlow(prefs.getInt("calc_history_item_spacing_dp", 4))
+    private val _calcHistoryItemSpacingDp = MutableStateFlow(prefs.getInt("calc_history_item_spacing_dp", 6))
     val calcHistoryItemSpacingDp: StateFlow<Int> = _calcHistoryItemSpacingDp.asStateFlow()
 
     private val _calcHistoryMaxItemsCount = MutableStateFlow(prefs.getInt("calc_history_max_items_count", 5))

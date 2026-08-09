@@ -409,6 +409,33 @@ object MathEvaluator {
         }
     }
 
+    fun formatExpressionDisplay(expr: String, formatStyle: String = "STANDARD"): String {
+        if (expr.isBlank()) return expr
+        if (formatStyle.equals("PLAIN", ignoreCase = true)) return expr
+
+        val cleanExpr = expr.replace("*", "×").replace("/", "÷").replace("-", "−")
+        val numRegex = Regex("\\d+(\\.\\d+)?")
+        return numRegex.replace(cleanExpr) { match ->
+            val numStr = match.value
+            val parts = numStr.split(".")
+            val intPart = parts[0]
+            val decPart = if (parts.size > 1) parts[1] else null
+
+            val formattedInt = when (formatStyle.uppercase(Locale.US)) {
+                "EUROPEAN" -> formatThousands(intPart, ".")
+                "INDIAN" -> formatIndianGrouping(intPart, ",")
+                else -> formatThousands(intPart, ",")
+            }
+
+            if (decPart != null) {
+                val decSep = if (formatStyle.equals("EUROPEAN", ignoreCase = true)) "," else "."
+                "$formattedInt$decSep$decPart"
+            } else {
+                formattedInt
+            }
+        }
+    }
+
     private fun formatThousands(str: String, separator: String): String {
         if (str.length <= 3) return str
         val sb = StringBuilder()

@@ -84,9 +84,26 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Automated Build #${{ github.run_number }}
+          name: "Alpha Release #${{ github.run_number }} — Zakeer-Butt"
+          prerelease: true
           body: |
-            Automated APK build for commit ${{ github.sha }}.
+            ## 🚀 Alpha Stage Release
+
+            **Lead Developer / Creator:** Zakeer-Butt  
+            **Build Iteration:** #${{ github.run_number }}  
+            **Commit:** `${{ github.sha }}`  
+
+            ---
+
+            ### 🌟 Alpha Stage Note
+            > *Welcome to the official Alpha preview build! This application is currently in its active **Alpha Stage**, crafted with love by **Zakeer-Butt**.*
+            > 
+            > *It showcases futuristic theme engines, customizable history bars, high-precision math calculations, and modern Jetpack Compose layouts. Features and APIs are being actively refined.*
+
+            ---
+
+            📦 **Download APK:**
+            - Grab `app-debug.apk` below to test on your Android device!
           files: app/build/outputs/apk/debug/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
