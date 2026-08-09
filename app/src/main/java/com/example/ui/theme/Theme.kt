@@ -31,7 +31,7 @@ fun RemixCalculatorTheme(
 
     val presetState = CalculatorThemeState.getPreset(themePreset)
 
-    val (colorScheme, extendedColors) = if ((themePreset == "MATERIAL_YOU" || adaptiveThemeEnabled) && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val (colorScheme, extendedColors) = if (themePreset == "MATERIAL_YOU" && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val scheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         val ext = if (darkTheme) DarkExtendedCalcColors else LightExtendedCalcColors
         scheme to ext

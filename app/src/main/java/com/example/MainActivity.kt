@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import com.example.R
 import com.example.ui.components.LiquidGlassBottomBar
 import com.example.ui.components.NavigationTabItem
+import com.example.ui.theme.CalculatorTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Calculate
@@ -509,32 +510,41 @@ fun MainCalculatorApp(viewModel: CalculatorViewModel = viewModel()) {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.82f)
                 )
             )
         },
-        bottomBar = {
-            if (showBottomBar) {
-                val effectiveStyle = if (pillNavStyle && navBarStyle != "PILL" && navBarStyle != "LIQUID_GLASS" && navBarStyle != "MINIMAL_BUBBLE" && navBarStyle != "M3DOCK" && navBarStyle != "M3_EXPRESSIVE_DOCK") "PILL" else navBarStyle
-                LiquidGlassBottomBar(
-                    items = currentNavItems.map { NavigationTabItem(title = it.title, icon = it.icon, tag = it.tag) },
-                    selectedIndex = selectedTab.coerceIn(0, currentNavItems.size - 1),
-                    onTabSelected = { selectedTab = it },
-                    iconOnly = iconOnlyNav,
-                    indicatorSize = navIndicatorSize,
-                    indicatorScale = navIndicatorScale,
-                    navBarStyle = effectiveStyle,
-                    blurOpacity = navBarBlurOpacity,
-                    animSpeed = navAnimationSpeed
-                )
-            }
+        containerColor = Color.Transparent,
+    bottomBar = {
+        if (showBottomBar) {
+            val effectiveStyle = if (pillNavStyle && navBarStyle != "PILL" && navBarStyle != "LIQUID_GLASS" && navBarStyle != "MINIMAL_BUBBLE" && navBarStyle != "M3DOCK" && navBarStyle != "M3_EXPRESSIVE_DOCK") "PILL" else navBarStyle
+            LiquidGlassBottomBar(
+                items = currentNavItems.map { NavigationTabItem(title = it.title, icon = it.icon, tag = it.tag) },
+                selectedIndex = selectedTab.coerceIn(0, currentNavItems.size - 1),
+                onTabSelected = { selectedTab = it },
+                iconOnly = iconOnlyNav,
+                indicatorSize = navIndicatorSize,
+                indicatorScale = navIndicatorScale,
+                navBarStyle = effectiveStyle,
+                blurOpacity = navBarBlurOpacity,
+                animSpeed = navAnimationSpeed
+            )
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+    }
+) { innerPadding ->
+    val activeTheme = CalculatorTheme.current
+    val bgModifier = if (activeTheme.backgroundBrush != null) {
+        Modifier.background(activeTheme.backgroundBrush!!)
+    } else {
+        Modifier.background(MaterialTheme.colorScheme.background)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(bgModifier)
+            .padding(innerPadding)
+    ) {
             when (currentScreen) {
                 NavItem.Calculator -> StandardCalculatorScreen(
                     viewModel = viewModel
