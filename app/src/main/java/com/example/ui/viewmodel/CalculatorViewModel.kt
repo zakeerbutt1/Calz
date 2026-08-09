@@ -169,6 +169,9 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     private val _calcHistoryGridlineStrokeWidthDp = MutableStateFlow(prefs.getFloat("calc_history_gridline_stroke_width_dp", 1.5f))
     val calcHistoryGridlineStrokeWidthDp: StateFlow<Float> = _calcHistoryGridlineStrokeWidthDp.asStateFlow()
 
+    private val _calcHistoryGridlineAlpha = MutableStateFlow(prefs.getFloat("calc_history_gridline_alpha", 0.85f))
+    val calcHistoryGridlineAlpha: StateFlow<Float> = _calcHistoryGridlineAlpha.asStateFlow()
+
     private val _calcHistoryShowItemDividers = MutableStateFlow(prefs.getBoolean("calc_history_show_item_dividers", true))
     val calcHistoryShowItemDividers: StateFlow<Boolean> = _calcHistoryShowItemDividers.asStateFlow()
 
@@ -552,7 +555,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             _previewResult.value = "0"
             return
         }
-        val res = MathEvaluator.evaluatePartial(expr, _isDegreeMode.value, _decimalPrecision.value)
+        val res = MathEvaluator.evaluatePartial(expr, _isDegreeMode.value, _decimalPrecision.value, _numberFormatStyle.value)
         _previewResult.value = when (res) {
             is EvaluationResult.Success -> res.formattedResult
             is EvaluationResult.Error -> "..."
@@ -562,7 +565,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun onCalculate() {
         val expr = _expression.value
         if (expr.isBlank()) return
-        val res = MathEvaluator.evaluatePartial(expr, _isDegreeMode.value, _decimalPrecision.value)
+        val res = MathEvaluator.evaluatePartial(expr, _isDegreeMode.value, _decimalPrecision.value, _numberFormatStyle.value)
         if (res is EvaluationResult.Success) {
             val resultStr = res.formattedResult
             _expression.value = resultStr
@@ -1234,6 +1237,12 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun setCalcHistoryGridlineStrokeWidthDp(width: Float) {
         _calcHistoryGridlineStrokeWidthDp.value = width
         prefs.edit().putFloat("calc_history_gridline_stroke_width_dp", width).apply()
+    }
+
+    fun setCalcHistoryGridlineAlpha(alpha: Float) {
+        val clampedAlpha = alpha.coerceIn(0.05f, 1.0f)
+        _calcHistoryGridlineAlpha.value = clampedAlpha
+        prefs.edit().putFloat("calc_history_gridline_alpha", clampedAlpha).apply()
     }
 
     fun setCalcHistoryShowItemDividers(show: Boolean) {

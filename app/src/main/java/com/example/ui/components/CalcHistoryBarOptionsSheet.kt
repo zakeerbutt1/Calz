@@ -52,6 +52,7 @@ fun CalcHistoryBarOptionsSheet(
     val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
     val calcHistoryGridlineStrokeWidthDp by viewModel.calcHistoryGridlineStrokeWidthDp.collectAsStateWithLifecycle()
+    val calcHistoryGridlineAlpha by viewModel.calcHistoryGridlineAlpha.collectAsStateWithLifecycle()
     val calcHistoryShowItemDividers by viewModel.calcHistoryShowItemDividers.collectAsStateWithLifecycle()
 
     ModalBottomSheet(
@@ -155,6 +156,29 @@ fun CalcHistoryBarOptionsSheet(
                                     onClick = { viewModel.setCalcHistoryGridlineStrokeWidthDp(wVal) },
                                     label = { Text(label, fontSize = 12.sp) },
                                     modifier = Modifier.weight(1f).testTag("gridline_stroke_$wVal")
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text("Gridline Visibility / Opacity:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                0.25f to "25% Low",
+                                0.50f to "50% Med",
+                                0.75f to "75% High",
+                                0.85f to "85% Std",
+                                1.00f to "100% Solid"
+                            ).forEach { (aVal, label) ->
+                                ElevatedFilterChip(
+                                    selected = kotlin.math.abs(calcHistoryGridlineAlpha - aVal) < 0.08f,
+                                    onClick = { viewModel.setCalcHistoryGridlineAlpha(aVal) },
+                                    label = { Text(label, fontSize = 11.sp) },
+                                    modifier = Modifier.weight(1f).testTag("gridline_alpha_$aVal")
                                 )
                             }
                         }

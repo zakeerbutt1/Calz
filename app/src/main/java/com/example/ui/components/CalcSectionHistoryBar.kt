@@ -62,13 +62,11 @@ fun CustomHistoryGridline(
     style: String,
     modifier: Modifier = Modifier,
     strokeWidthDp: Float = 1.5f,
-    color: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
+    gridlineAlpha: Float = 0.85f,
+    color: Color = MaterialTheme.colorScheme.outline
 ) {
-    val effectiveColor = if (color == MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f) || color == MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
-    } else {
-        color
-    }
+    val effectiveAlpha = gridlineAlpha.coerceIn(0.05f, 1.0f)
+    val effectiveColor = color.copy(alpha = effectiveAlpha)
 
     val sw = strokeWidthDp.coerceIn(0.5f, 6.0f)
 
@@ -113,6 +111,7 @@ fun CalcSectionHistoryBar(
     gridlineStyle: String = "SOLID",
     showGridlines: Boolean = true,
     strokeWidthDp: Float = 1.5f,
+    gridlineAlpha: Float = 0.85f,
     showItemDividers: Boolean = true,
     autoScrollTop: Boolean = true,
     itemSpacingDp: Int = 6,
@@ -222,7 +221,12 @@ fun CalcSectionHistoryBar(
             }
 
             if (showGridlines && gridlineStyle != "NONE") {
-                CustomHistoryGridline(style = gridlineStyle, strokeWidthDp = strokeWidthDp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                CustomHistoryGridline(
+                    style = gridlineStyle,
+                    strokeWidthDp = strokeWidthDp,
+                    gridlineAlpha = gridlineAlpha,
+                    color = MaterialTheme.colorScheme.outline
+                )
             }
 
             Spacer(modifier = Modifier.height(itemSpacingDp.dp.coerceIn(2.dp, 16.dp)))
@@ -313,8 +317,9 @@ fun CalcSectionHistoryBar(
                             CustomHistoryGridline(
                                 style = gridlineStyle,
                                 strokeWidthDp = strokeWidthDp,
+                                gridlineAlpha = (gridlineAlpha * 0.7f).coerceIn(0.05f, 1.0f),
                                 modifier = Modifier.padding(vertical = (itemSpacingDp / 2).dp.coerceIn(1.dp, 6.dp)),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                                color = MaterialTheme.colorScheme.outline
                             )
                         }
                     }

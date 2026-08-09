@@ -8,7 +8,7 @@ object MathEvaluator {
     fun evaluate(expression: String, isDegreeMode: Boolean = true, precision: Int = -1, formatStyle: String = "STANDARD"): EvaluationResult {
         if (expression.isBlank()) return EvaluationResult.Success(0.0, "0")
         try {
-            val sanitized = sanitizeExpression(expression)
+            val sanitized = sanitizeExpression(expression, formatStyle)
             val tokens = tokenize(sanitized)
             val rpn = shuntingYard(tokens)
             val resultValue = evalRPN(rpn, isDegreeMode)
@@ -69,13 +69,25 @@ object MathEvaluator {
         return fullResult
     }
 
-    private fun sanitizeExpression(expr: String): String {
+    private fun sanitizeExpression(expr: String, formatStyle: String = "STANDARD"): String {
         var s = expr.replace("×", "*")
             .replace("÷", "/")
             .replace("−", "-")
             .replace("π", "pi")
             .replace("E", "e")
+            .replace(" ", "")
+            .replace("\u00A0", "")
             .trim()
+
+        // Clean thousands separators / decimals according to formatStyle
+        if (formatStyle.equals("EUROPEAN", ignoreCase = true)) {
+            // In European format, '.' is thousands separator (e.g. 1.000) and ',' is decimal (e.g. 3,14)
+            s = s.replace(Regex("(?<=\\d)\\.(?=\\d)"), "") // Strip thousands separator dot
+            s = s.replace(',', '.') // Replace decimal comma with standard dot for evaluation
+        } else {
+            // In Standard/Indian/Plain format, ',' is thousands separator (e.g. 1,000 or 1,00,000)
+            s = s.replace(",", "") // Strip all thousands commas
+        }
 
         s = preprocessPercentages(s)
 
@@ -344,14 +356,20 @@ object MathEvaluator {
             return "%.6e".format(Locale.US, rounded)
         }
 
+        val absVal = abs(rounded)
+        // Force scientific notation ONLY for extremely large or non-zero tiny numbers
+        val useScientific = (absVal >= 1e12 || (absVal < 1e-6 && absVal > 0.0))
+        if (useScientific) {
+            return "%.6e".format(Locale.US, rounded)
+        }
+
         val baseStr: String = if (precision >= 0) {
             "%.${precision}f".format(Locale.US, rounded)
-        } else if (rounded == floor(rounded) && abs(rounded) < 1e12) {
+        } else if (rounded == floor(rounded) && absVal < 1e12) {
             rounded.toLong().toString()
         } else {
             val str = "%.8f".format(Locale.US, rounded)
-            val trimmed = str.dropLastWhile { it == '0' }.dropLastWhile { it == '.' }
-            if (trimmed.length > 14) "%.6e".format(Locale.US, rounded) else trimmed
+            str.dropLastWhile { it == '0' }.dropLastWhile { it == '.' }
         }
 
         if (baseStr.contains("e", ignoreCase = true) || baseStr == "Error" || baseStr.contains("Infinity")) {

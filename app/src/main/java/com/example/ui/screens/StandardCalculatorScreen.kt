@@ -131,6 +131,7 @@ fun StandardCalculatorScreen(
     val calcHistoryAutoScrollTop by viewModel.calcHistoryAutoScrollTop.collectAsStateWithLifecycle()
     val calcHistoryShowGridlines by viewModel.calcHistoryShowGridlines.collectAsStateWithLifecycle()
     val calcHistoryGridlineStrokeWidthDp by viewModel.calcHistoryGridlineStrokeWidthDp.collectAsStateWithLifecycle()
+    val calcHistoryGridlineAlpha by viewModel.calcHistoryGridlineAlpha.collectAsStateWithLifecycle()
     val calcHistoryShowItemDividers by viewModel.calcHistoryShowItemDividers.collectAsStateWithLifecycle()
 
     // Granular layout customization states
@@ -349,6 +350,7 @@ fun StandardCalculatorScreen(
                             gridlineStyle = calcHistoryGridlineStyle,
                             showGridlines = calcHistoryShowGridlines,
                             strokeWidthDp = calcHistoryGridlineStrokeWidthDp,
+                            gridlineAlpha = calcHistoryGridlineAlpha,
                             showItemDividers = calcHistoryShowItemDividers,
                             autoScrollTop = calcHistoryAutoScrollTop,
                             itemSpacingDp = calcHistoryItemSpacingDp,
